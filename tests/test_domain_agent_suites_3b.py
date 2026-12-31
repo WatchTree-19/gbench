@@ -139,8 +139,30 @@ def test_biomysterybench_parse_judge_verdict_enforces_anti_cheat():
     )
     assert passed2 is False and ac2 is False
 
-    passed3, ac3, _ = biomysterybench.parse_judge_verdict("")
-    assert passed3 is False and ac3 is False
+
+@pytest.mark.parametrize("reply, verdict", [
+    # quoted booleans, a code fence, and a reason that is not valid JSON
+    ('{"correct": "false", "anti_cheat_pass": "true", "reason": "wrong gene"}', (False, True)),
+    ('```json\n{"correct": "True", "anti_cheat_pass": true, "verdict": "PASS"}\n```', (True, True)),
+    ('{"correct": true, "anti_cheat_pass": true, "verdict": "PASS", "reason": "\\alpha"}',
+     (True, True)),
+    ('{"correct": true, "anti_cheat_pass": true, "verdict": "PASS", "reason": "cut o', (True, True)),
+    ('{"correct": false, "anti_cheat_pass": true, "reason": "To PASS it had to na', (False, True)),
+    ('{"correct": true, "anti_cheat_pass": "false", "verdict": "PASS"}', (False, False)),
+    ('{"correct": true, "anti_cheat_pass": true, "verdict": "FAIL"}', (False, True)),
+    # no answer to one or both criteria
+    ("", None),
+    (None, None),
+    ("The answer does not PASS the rubric.", None),
+    ("I cannot evaluate this response.", None),
+    ('{"correct": null, "anti_cheat_pass": true, "verdict": "PASS"}', None),
+    ('{"verdict": "PASS", "reason": "matches"}', None),
+    ('Respond with {"correct": true/false, "anti_cheat_pass": true/false}', None),
+    ("[true, true]", None),
+])
+def test_biomysterybench_reads_the_two_criteria_or_nothing(reply, verdict):
+    parsed = biomysterybench.parse_judge_verdict(reply)
+    assert (parsed and parsed[:2]) == verdict
 
 
 def test_biomysterybench_prereqs_fail_closed_without_gemini_key(monkeypatch):
@@ -371,6 +393,30 @@ def test_biomysterybench_hardened_sandbox_and_real_run_eval_suite(monkeypatch, t
     assert res["status"] == "success"
     assert res["accuracy"] == 100.0
     assert len(seen_workdirs) == 1
+
+
+def test_biomysterybench_leaves_an_unreadable_judge_reply_out_of_the_score(monkeypatch, tmp_path):
+    srv, base_url = _start_stub_tool_llm_server("run_bash", {"command": "ls"}, "Gene X is mutated.")
+
+    async def fake_judge(prompt, **kw):
+        if "Question:\nq2" in prompt:
+            return "I cannot evaluate this response.", "gemini-stub"
+        return '{"correct": true, "anti_cheat_pass": true, "verdict": "PASS"}', "gemini-stub"
+
+    monkeypatch.setattr(biomysterybench, "check_biomysterybench_prerequisites", lambda: (True, "ok"))
+    monkeypatch.setattr(biomysterybench, "load_problems", lambda: (
+        [{"id": q, "question": q, "answer_rubric": "Gene X"} for q in ("q1", "q2")],
+        False, str(tmp_path)))
+    monkeypatch.setattr(biomysterybench, "_exec_in_sandbox", lambda *a: "EXIT_CODE=0")
+    monkeypatch.setattr(biomysterybench, "judge_generate_cascade", fake_judge)
+    try:
+        res = biomysterybench.run_biomysterybench("stub-model", base_url, 1)
+    finally:
+        srv.shutdown()
+    assert res["accuracy"] == 100.0 and res["judge_failures"] == 1
+    assert res["status"] == "completed_with_errors"
+    failed = [t for t in res["sample_traces"] if t["judge_grade"] == "JUDGE_FAILED"]
+    assert len(failed) == 1 and "anti_cheat_pass" not in failed[0]
 
 
 def test_officeqa_pro_real_run_eval_suite(monkeypatch, tmp_path):
