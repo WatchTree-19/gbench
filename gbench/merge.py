@@ -254,7 +254,8 @@ def _scored_count(traces: List[Dict[str, Any]]) -> Tuple[int, int]:
 #: Counters every shard counts over its own items: the merged value is their sum.
 SUMMED_COUNTS = (
     "failed_requests", "empty_responses", "truncated_responses", "judge_failures",
-    "judge_outages", "scoring_excluded", "over_context_prompts", "timed_out_requests",
+    "judge_outages", "judge_refusals", "scoring_excluded", "over_context_prompts",
+    "timed_out_requests",
     "looping_responses", "discarded_outputs", "non_convergent_responses",
     "genuinely_truncated", "wall_clock_limited", "replies_at_official_max_tokens",
     "replies_at_context_window", "server_aborted_requests", "letters_missing",

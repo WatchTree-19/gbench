@@ -324,6 +324,18 @@ def test_the_budget_rule_and_the_parser_record_are_recounted_over_the_union():
     assert merged["server_parser_samples"] == {"server_parser_moved_text": [0, 20]}
 
 
+def test_judge_refusals_are_summed_over_the_shards():
+    from gbench import merge as M
+    cause = "judge_refusals 1 (the Gemini API blocked the judge prompt), left out of the score"
+    refused = {"judge_grade": "JUDGE_REFUSED", "scoring_excluded": True, "is_correct": False}
+    shards = [_shard(f"{i + 1}/2", [_trace(f"a{i}", 2 * i), {**_trace(f"b{i}", 2 * i + 1), **refused}],
+                     judge_refusals=1, status="completed_with_errors", status_reason=cause)
+              for i in range(2)]
+    merged = M.generic_merge("unit", [{**s, "accuracy": 100.0} for s in shards])
+    assert merged["judge_refusals"] == 2 and merged["accuracy"] == 100.0
+    assert merged["status_reason"] == f"shard 1/2: {cause}; shard 2/2: {cause}"
+
+
 # --------------------------------------------------------------------------- #
 # canonical_sync
 # --------------------------------------------------------------------------- #
