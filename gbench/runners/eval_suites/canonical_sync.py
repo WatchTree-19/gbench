@@ -1439,7 +1439,7 @@ CODE_FP: Dict[str, str] = {
     "fleurs_asr": "013ff83728773342",
     "fortress": "6b954c5693df247a",
     "frames": "20dcffbd0d6f74ea",
-    "gaia": "0aaf177a759f7d84",
+    "gaia": "e411d27ee80465eb",
     "gaia2": "211fe3fabc1b9aab",
     "gdpval": "91076a92bac8693d",
     "gemini_budget": "19b005ca590fa821",
@@ -1612,7 +1612,7 @@ FP_ANCHORS: Dict[str, str] = {
     "fleurs_asr": "f6177c68b5c563d3",
     "fortress": "b0258ac75b73a979",
     "frames": "8e55a2d508e70957",
-    "gaia": "9d50d45cea029a04",
+    "gaia": "dbe23c479ed1a04a",
     "gaia2": "368a19c4d7a86102",
     "gdpval": "e0232b4545445fb9",
     "gemini_budget": "6ba2582d8ad0ba69",
@@ -1918,7 +1918,7 @@ DEPENDS_ON: Dict[str, List[str]] = {
     ],
     "deepsearch_qa": [
         "base", "container_guard", "fc_common", "gaia", "limit_plan", "metrics", "sampling",
-        "sandbox", "search_tool", "swe_agentic", "swe_thread_cap", "swebench_common",
+        "sandbox", "search_tool", "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "deepswe": [
         "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
@@ -1951,7 +1951,7 @@ DEPENDS_ON: Dict[str, List[str]] = {
     ],
     "gaia": [
         "base", "container_guard", "limit_plan", "metrics", "sampling", "sandbox", "search_tool",
-        "swe_agentic", "swe_thread_cap", "swebench_common",
+        "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "gaia2": [
         "base", "container_guard", "gemini_relay", "limit_plan", "sampling", "sandbox",

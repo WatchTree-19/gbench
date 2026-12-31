@@ -1041,6 +1041,28 @@ def test_gaia_final_answer_regex_handles_spacing():
     # the model's LAST word on it wins
     assert E("FINAL ANSWER: 41\nOn reflection:\nFINAL ANSWER: 42") == "42"
     assert E("no marker here") == ""
+    # a later mention without the template's colon is not an answer
+    assert E("FINAL ANSWER: 42\n\nThis is my final answer.") == "42"
+    assert E("### FINAL ANSWER\n42") == "42"
+
+
+@pytest.mark.parametrize("reply, gold", [
+    ("**FINAL ANSWER: 42**", "42"),
+    ("**FINAL ANSWER:** 42", "42"),
+    ("**FINAL ANSWER**: 42", "42"),
+    ("**FINAL ANSWER:**\n42", "42"),
+    ("FINAL ANSWER: **42**", "42"),
+    ("FINAL ANSWER: `42`", "42"),
+    ("**FINAL ANSWER: 17.5**", "17.5"),
+    ("**FINAL ANSWER: 3, 4, 5**", "3, 4, 5"),
+    ("**FINAL ANSWER:** apples, pears", "apples, pears"),
+    ("*FINAL ANSWER: Paris*", "Paris"),
+])
+def test_gaia_scores_a_final_answer_in_markdown(reply, gold):
+    from gbench.runners.eval_suites.gaia import _eval_gaia, _extract_final_answer
+    assert _extract_final_answer(reply) == gold      # also what a test-split submission holds
+    assert _eval_gaia(reply, gold) is True
+    assert _eval_gaia(reply, "7") is False
 
 
 
