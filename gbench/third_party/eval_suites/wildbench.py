@@ -115,8 +115,8 @@ import random
 from collections import Counter, defaultdict
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 from .base import (run_eval_suite, gemini_required_skip, is_scored, judge_cascade, judge_config,
-                   judge_generate_cascade_detailed, judge_refusal, gbench_cache_dir, apply_shard,
-                   OfficialSampling, JUDGE_REFUSED)
+                   judge_generate_cascade_detailed, judge_refusal, judge_refusals_cause,
+                   gbench_cache_dir, apply_shard, OfficialSampling, JUDGE_REFUSED)
 from .gemini_budget import GEMINI_THINKING_ALLOWANCE, gemini_output_limit
 from .metrics import record_budget_cutoffs
 from .sampling import limit_dataset
@@ -1887,8 +1887,11 @@ def run_wildbench(
         if result.get("status") == "success":
             result["status"] = "completed_with_errors"
         if result.get("status") == "completed_with_errors":
-            result["status_reason"] = "; ".join(
-                [r for r in [result.get("status_reason")] if r] + causes)
+            # base names the WB-Score refusals alone; the cause above counts all three modes.
+            base_cause = judge_refusals_cause(traces)[1]
+            kept = [r for r in str(result.get("status_reason") or "").split("; ")
+                    if r and r != base_cause]
+            result["status_reason"] = "; ".join(kept + causes)
 
     result["dataset"] = f"{_DATASET}@{_REVISION} ({_CONFIG}, test)"
     result["judge"] = "gbench-gemini-cascade"
