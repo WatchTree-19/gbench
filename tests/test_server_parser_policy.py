@@ -240,6 +240,11 @@ def test_a_suite_that_turns_thinking_off_in_its_payload_gets_the_no_think_rule()
     ("<thinking>A? No, B.</thinking>B", "A? No, B.", "B"),
     # the chat template ended the prompt with <think>
     ("A? No, B.\n</think>\n\nB", "A? No, B.\n", "\n\nB"),
+    # reasoning that writes code before the closing tag
+    ("Try:\n```py\nx = 1\n```\nGood.\n</think>\n\nB", "Try:\n```py\nx = 1\n```\nGood.\n", "\n\nB"),
+    # only the tag that opened it closes it
+    ("<thinking>A </think>\nB</thinking>C", "A </think>\nB", "C"),
+    ("<think>A </thinking>\nB</think>C", "A </thinking>\nB", "C"),
     # cut off while reasoning, or stopped there: no answer
     ("<think>\nA? No", "\nA? No", ""),
     ("<think>It is B.</think>", "It is B.", ""),
@@ -254,19 +259,36 @@ def test_inline_reasoning_is_split_from_the_answer(content, reasoning, answer, t
 @pytest.mark.parametrize("content", [
     "B", "Wrap the plan in <think> and </think> tags.", "`</think>` closes it.",
     "The answer is B. <think>", "<thought>A</thought>B",
+    "Reply like this:\n<think>\nplan\n</think>\nthen the answer.",
+    "Reply like this:\n```\n<think>\nplan\n</think>\nanswer\n```\nDone.",
+    "End the block like this:\n```\nplan\n</think>\nanswer\n```\nDone.",
+    "End the block like this:\n~~~xml\nplan\n</think>\n~~~\nDone.",
 ])
 def test_an_answer_that_only_mentions_the_tags_is_left_alone(content):
     reply, _ = _send(_body(content), thinking=True)
     assert reply.text == content and reply.reasoning is None and reply.parser_event is None
 
 
-def test_a_model_that_reasons_with_thinking_off_is_scored_on_its_answer(monkeypatch):
-    """The server split the reply; the policy above rebuilds it from the token ids, tags included."""
-    monkeypatch.setattr(base, "decode_generated_token_ids",
-                        lambda ids: "<think>A? No, B.</think>\n\nB")
-    reply, _ = _send(_body("B", reasoning="A? No, B.", token_ids=[1, 2, 3]))
-    assert reply.text.strip() == "B" and reply.reasoning == "A? No, B."
-    assert reply.parser_event == base.SERVER_PARSER_INLINE_REASONING
+@pytest.mark.parametrize("content", [
+    "Close it with\n</think>\nthen answer B.", "<think>A</think>B", "<think>A",
+])
+def test_an_answer_the_server_already_separated_is_not_split(content):
+    reply, _ = _send(_body(content, reasoning="A? No, B."), thinking=True)
+    assert (reply.reasoning, reply.text) == ("A? No, B.", content)
+    assert reply.parser_event is None
+
+
+@pytest.mark.parametrize("generation", ["<think>A? No, B.</think>\n\nB", "<think>A? No, B.",
+                                        "A? No, B.\n</think>\n\nB"])
+@pytest.mark.parametrize("with_ids", [True, False])
+def test_a_recovered_reply_is_not_split(monkeypatch, generation, with_ids):
+    """The same with and without token ids: the moved text is the output, event and source kept."""
+    monkeypatch.setattr(base, "decode_generated_token_ids", lambda ids: generation)
+    body = _body("", reasoning=generation, token_ids=[1, 2, 3] if with_ids else None)
+    reply, _ = _send(body)
+    assert reply.text == generation
+    assert reply.parser_event == base.SERVER_PARSER_MOVED_TEXT
+    assert reply.parser_recovered_from == ("token_ids" if with_ids else "reasoning_then_content")
 
 
 def test_inline_reasoning_before_a_tool_call_is_kept_apart():

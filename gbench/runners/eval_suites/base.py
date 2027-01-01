@@ -491,9 +491,10 @@ def answer_in_thinking_fields(count: int, of: int) -> Dict[str, Any]:
 #   * every event is counted and named per run (`server_parser_events`), and each trace records
 #     its event and source (`server_parser`).
 #   * inline reasoning: the server ran no reasoning parser, or none that knows the model, and the
-#     content holds the reasoning in <think> tags before the answer. It is split as the parser
-#     would split it (split_inline_reasoning): the reasoning goes to `reasoning`, and the answer
-#     alone is the content every scorer, judge and tool-loop turn reads.
+#     content holds the reasoning in <think> tags before the answer. A reply with no reasoning
+#     field and no event above is split as the parser would split it (split_inline_reasoning): the
+#     reasoning goes to `reasoning`, and the answer alone is the content every scorer, judge and
+#     tool-loop turn reads.
 # A reply the server bound tool calls for is left as it is, and so is a --thinking reply with
 # reasoning (the reasoning channel is the model's reasoning there). The token ids are decoded
 # with special tokens kept (the server's /detokenize, else the run's tokenizer), which is the text
@@ -657,11 +658,12 @@ def server_parser_residue(*, content: Optional[str], reasoning: Optional[str], t
     return ParserRecovery(SERVER_PARSER_DROPPED_TEXT, gen, "token_ids")
 
 
-_THINK_OPEN_RE = re.compile(r"\s*<think(?:ing)?>", re.IGNORECASE)
-_THINK_CLOSE_RE = re.compile(r"</think(?:ing)?>", re.IGNORECASE)
-#: A closing tag nothing opened ends the reasoning only where a line or the reply ends with it, so
-#: an answer that mentions the tag is left alone.
+_THINK_OPEN_RE = re.compile(r"<(think|thinking)>", re.IGNORECASE)
+_THINK_CLOSE_RE = {name: re.compile(f"</{name}>", re.IGNORECASE) for name in ("think", "thinking")}
+#: A closing tag nothing opened ends the reasoning only where a line or the reply ends with it, and
+#: not after an opening tag or inside a code fence, so an answer that shows the tags is left alone.
 _THINK_BARE_CLOSE_RE = re.compile(r"</think(?:ing)?>[ \t]*(?=\n|$)", re.IGNORECASE)
+_CODE_FENCE_RE = re.compile(r"^[ \t]*(?:```|~~~)", re.MULTILINE)
 
 
 def split_inline_reasoning(content: str) -> Optional[Tuple[str, str]]:
@@ -670,14 +672,16 @@ def split_inline_reasoning(content: str) -> Optional[Tuple[str, str]]:
     Three shapes: "<think>R</think>A"; "R</think>\\nA", when the chat template ends the prompt with
     <think> (DeepSeek-R1, QwQ); and "<think>R" cut off before the closing tag, which has no answer.
     Pure (no I/O)."""
-    opened = _THINK_OPEN_RE.match(content)
-    if opened:
-        closed = _THINK_CLOSE_RE.search(content, opened.end())
+    opened = _THINK_OPEN_RE.search(content)
+    if opened and not content[:opened.start()].strip():
+        closed = _THINK_CLOSE_RE[opened.group(1).lower()].search(content, opened.end())
         if closed is None:
             return content[opened.end():], ""
         return content[opened.end():closed.start()], content[closed.end():]
     closed = _THINK_BARE_CLOSE_RE.search(content)
-    if closed is None:
+    if closed is None or (opened and opened.start() < closed.start()):
+        return None
+    if len(_CODE_FENCE_RE.findall(content[:closed.start()])) % 2:
         return None
     return content[:closed.start()], content[closed.end():]
 
@@ -4146,13 +4150,13 @@ async def _send_single_request(
                                 parser_event = recovery.event
                                 recovered_from = recovery.recovered_from
                                 content = recovery.text
-                        # Reasoning the server left in the content, or that the recovery above put
-                        # back in front of the answer (a model that reasons with thinking off).
-                        inline = (None if parser_event == SERVER_PARSER_DROPPED_TEXT
-                                  else split_inline_reasoning(str(content)))
+                        # Reasoning the server left in the content. Not when it returned the
+                        # reasoning apart, nor on a reply recovered above: both are the policy's.
+                        inline = (split_inline_reasoning(str(content))
+                                  if parser_event is None and not reasoning else None)
                         if inline is not None:
-                            reasoning, content = reasoning or inline[0], inline[1]
-                            parser_event, recovered_from = SERVER_PARSER_INLINE_REASONING, None
+                            reasoning, content = inline
+                            parser_event = SERVER_PARSER_INLINE_REASONING
                         if tool_calls:
                             call_strs = []
                             for tc in tool_calls:
