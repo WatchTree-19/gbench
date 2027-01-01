@@ -206,6 +206,10 @@ evals = [
     # same punkt data.
     "langdetect",
     "nltk",
+    # ifbench -> its vendored checkers count emoji and syllables, and use nltk (+ `python -m
+    # nltk.downloader punkt_tab stopwords averaged_perceptron_tagger_eng`)
+    "emoji",
+    "syllapy>=0.8.0",
     # mcp_atlas -> jsonschema, the search-engine tools argument check (the environment MCP server
     # validates with it)
     "jsonschema",
@@ -263,11 +267,18 @@ web = [
 mcp = [
     "mcp>=2,<3",
 ]
+# Optional Textual terminal UI (gbench/tui). Only starting it imports textual/rich.
+tui = [
+    "textual>=3.0.0,<9",
+    "rich",
+]
 
 [project.scripts]
 gbench = "gbench.cli:main"
 gbench-web = "gbench.web.app:cli_main"
 gbench-mcp = "gbench.mcp_server.__main__:main"
+gbench-tui = "gbench.tui:cli_main"
+gbt = "gbench.tui:cli_main"
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -286,6 +297,8 @@ gbench = [
     # Third-party-derived benchmark evaluation suites and vendored assets.
     "third_party/eval_suites/LICENSE",
     "third_party/eval_suites/*.py",
+    "third_party/eval_suites/_ifbench_vendor/LICENSE",
+    "third_party/eval_suites/_ifbench_vendor/*.py",
     "third_party/eval_suites/_ifeval_vendor/LICENSE",
     "third_party/eval_suites/_ifeval_vendor/*.py",
     "third_party/eval_suites/_mathvision_vendor/LICENSE",
@@ -324,6 +337,8 @@ gbench = [
     # Web UI compiled frontend bundle (gbench/web/static).
     "web/static/*",
     "web/static/**/*",
+    # Terminal UI stylesheets (gbench/tui/*.tcss).
+    "tui/*.tcss",
 ]
 
 [tool.pytest.ini_options]

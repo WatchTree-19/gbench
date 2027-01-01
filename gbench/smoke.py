@@ -446,6 +446,7 @@ def _registry() -> Dict[str, Callable[[Optional[str]], Any]]:
         "causalbench": lambda _u: _call_raises(
             _mod("causalbench")._require_nltk
         ),
+        "ifbench": lambda _u: _call_raises(_mod("ifbench")._library),
         "ifeval": lambda _u: _call_raises(_mod("ifeval")._scorer),
         "agent_dojo": lambda _u: _call_raises(
             _mod("agent_dojo")._load_agentdojo
@@ -501,6 +502,7 @@ def _endpoint_key() -> Optional[str]:
 
 
 def check_endpoint_host(base_url: str, timeout: float = 15.0) -> Check:
+    from .utils.endpoint import model_entries
     t0 = time.monotonic()
     url = base_url.rstrip("/") + "/models"
     req = urllib.request.Request(url)
@@ -509,8 +511,8 @@ def check_endpoint_host(base_url: str, timeout: float = 15.0) -> Check:
         req.add_header("Authorization", f"Bearer {key}")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:            # noqa: S310
-            data = json.loads(r.read().decode("utf-8", "replace"))
-        ids = [m.get("id") for m in (data.get("data") or []) if isinstance(m, dict)]
+            entries = model_entries(json.loads(r.read().decode("utf-8", "replace")))
+        ids = [m.get("id") for m in entries if m.get("id")]
         ok, why = bool(ids), (f"serves {', '.join(map(str, ids[:3]))}" if ids else
                               "GET /v1/models listed no model")
     except Exception as e:                                                 # noqa: BLE001
@@ -537,7 +539,8 @@ _BRIDGE_PROBE = ("import json,sys,urllib.request\n"
                  "k=sys.argv[2] if len(sys.argv)>2 else ''\n"
                  "k and r.add_header('Authorization','Bearer '+k)\n"
                  "d=json.load(urllib.request.urlopen(r,timeout=20))\n"
-                 "print(len(d.get('data') or []))\n")
+                 "m=d.get('data') if isinstance(d,dict) else d\n"
+                 "print(len(m) if isinstance(m,list) else 0)\n")
 
 
 def bridge_url(base_url: str) -> str:

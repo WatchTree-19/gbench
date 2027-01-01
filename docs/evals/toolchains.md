@@ -15,7 +15,7 @@ run would execute without generating.
 
 | Install | Needed by |
 | --- | --- |
-| `pip install -e ".[evals]"` (from the checkout) | pulls `docker`, `pytest`, `swebench` 4.1 (the main env; copilot_bench_swe and swe_bench_multilingual score with swebench 5.0.2 in the local image `gbench-swebench-v5:5.0.2`), plus `mini-swe-agent>=1.15,<2` (the in-process 1.x runner of swe_agentic.py; copilot_bench_swe and swe_bench_multilingual run 2.x in `gbench-mini-swe-agent-v2:2.4.2-2.4.6`, swe_bench_live and multi_swe_bench run their reference scaffolds in their own images) with `litellm` (mini-swe-agent's model client, checked by the agentic SWE runner), `multi-swe-bench==1.1.2` (`multi_swe_bench`), `google-genai` (the Gemini judge cascade and every other Gemini model role), `openai>=2.31` + `tiktoken` (`mmlu_pro`, `mrcr`), `pycocoevalcap` (`coco_caption`), `pycocotools==2.0.11` (`bundled_detection`), `sacrebleu==2.6.0` + `portalocker` (`i18n_translate`; portalocker is its cache lock; `covost2` scores with sacrebleu too), `h5py` + `scipy` + `sympy` + `matplotlib` (`scicode`; one of its test problems imports mpl_toolkits), `math-verify` + `latex2sympy2_extended` (`math_equiv`), `pyyaml` (`hmmt` / `aime` read MathArena's vendored configs; `cimemories` reads the release's eval/prompts.yaml), `loguru` + `regex` (the vendored MathArena grader and parser of `hmmt` / `aime`), `more-itertools` (with `regex`, Whisper's vendored text normalizer of `librispeech_asr`), `rapidfuzz` (`omnidocbench`), `tree-sitter==0.21.3` + `tree-sitter-python==0.21.0` (`gorilla_apibench`; x86/x86_64 wheels only - on arm64/aarch64 build `tree-sitter-python @ git+https://github.com/tree-sitter/tree-sitter-python@v0.21.0`, see [gorilla_apibench.md](gorilla_apibench.md)), `scikit-learn` (`nestful`), `openpyxl` + `pymupdf` + `xlrd` (`gaia`; openpyxl and pymupdf also `gdpval`), `python-pptx` + `python-docx` (`gdpval`), `soundfile` (`gdpval` plus the Pillar 9 audio suites `fleurs_asr`, `librispeech_asr`, `mmau`, `spoken_squad`), `json_repair` (the mcp_bench judge helper the host imports), `langdetect` + `nltk` (`ifeval`, and `nltk` for `causalbench`; then `python -m nltk.downloader punkt punkt_tab`), `jsonschema` (`mcp_atlas`), `networkx` (`t_eval`), `agentdojo==0.1.35` (`agent_dojo`, which runs in-process) and `spacy` + `datasketch<2` (the copyright check of `harmbench`); `datasets` and `pandas` come with the base install; covers most of this table |
+| `pip install -e ".[evals]"` (from the checkout) | pulls `docker`, `pytest`, `swebench` 4.1 (the main env; copilot_bench_swe and swe_bench_multilingual score with swebench 5.0.2 in the local image `gbench-swebench-v5:5.0.2`), plus `mini-swe-agent>=1.15,<2` (the in-process 1.x runner of swe_agentic.py; copilot_bench_swe and swe_bench_multilingual run 2.x in `gbench-mini-swe-agent-v2:2.4.2-2.4.6`, swe_bench_live and multi_swe_bench run their reference scaffolds in their own images) with `litellm` (mini-swe-agent's model client, checked by the agentic SWE runner), `multi-swe-bench==1.1.2` (`multi_swe_bench`), `google-genai` (the Gemini judge cascade and every other Gemini model role), `openai>=2.31` + `tiktoken` (`mmlu_pro`, `mrcr`), `pycocoevalcap` (`coco_caption`), `pycocotools==2.0.11` (`bundled_detection`), `sacrebleu==2.6.0` + `portalocker` (`i18n_translate`; portalocker is its cache lock; `covost2` scores with sacrebleu too), `h5py` + `scipy` + `sympy` + `matplotlib` (`scicode`; one of its test problems imports mpl_toolkits), `math-verify` + `latex2sympy2_extended` (`math_equiv`), `pyyaml` (`hmmt` / `aime` read MathArena's vendored configs; `cimemories` reads the release's eval/prompts.yaml), `loguru` + `regex` (the vendored MathArena grader and parser of `hmmt` / `aime`), `more-itertools` (with `regex`, Whisper's vendored text normalizer of `librispeech_asr`), `rapidfuzz` (`omnidocbench`), `tree-sitter==0.21.3` + `tree-sitter-python==0.21.0` (`gorilla_apibench`; x86/x86_64 wheels only - on arm64/aarch64 build `tree-sitter-python @ git+https://github.com/tree-sitter/tree-sitter-python@v0.21.0`, see [gorilla_apibench.md](gorilla_apibench.md)), `scikit-learn` (`nestful`), `openpyxl` + `pymupdf` + `xlrd` (`gaia`; openpyxl and pymupdf also `gdpval`), `python-pptx` + `python-docx` (`gdpval`), `soundfile` (`gdpval` plus the Pillar 9 audio suites `fleurs_asr`, `librispeech_asr`, `mmau`, `spoken_squad`), `json_repair` (the mcp_bench judge helper the host imports), `langdetect` + `nltk` (`ifeval`, and `nltk` for `causalbench`; then `python -m nltk.downloader punkt punkt_tab`), `emoji` + `syllapy` (`ifbench`, with `nltk`; then `python -m nltk.downloader punkt_tab stopwords averaged_perceptron_tagger_eng`), `jsonschema` (`mcp_atlas`), `networkx` (`t_eval`), `agentdojo==0.1.35` (`agent_dojo`, which runs in-process) and `spacy` + `datasketch<2` (the copyright check of `harmbench`); `datasets` and `pandas` come with the base install; covers most of this table |
 | `pip install multi-swe-bench==1.1.2` | `multi_swe_bench` (any other version hard-errors) |
 | `pip install sentence-transformers networkx` (networkx also in the `evals` extra) + torch from your serving stack | `t_eval`: the vendored T-Eval evaluators (BERTScore embedders all-mpnet-base-v2 / gte-large-zh and the plan graph matching); checked before the first request, infra_required naming a missing package; not needed to list or run other suites. See [t_eval.md](t_eval.md) |
 | `pip install pycocoevalcap` (already in the `evals` extra) + a Java runtime (`apt install default-jre-headless`) | `coco_caption` (PTB tokenizer, BLEU-1..4, METEOR, ROUGE-L, CIDEr; the tokenizer and METEOR run Java). The suite runs every scorer on a small fixture first and hard-errors (infra_required) if the package, Java or a scorer is missing |
@@ -108,8 +108,8 @@ leaderboard-comparable. Without a working bubblewrap the Win Rate alone is `infr
 other NESTFUL metrics run. `multipl_e` executes inside its Docker image instead (see the Docker rows
 above) and does not use `bwrap`. On macOS, where bubblewrap does not exist, the same suites run the
 code through Seatbelt, the sandbox that ships with the system (see [macOS: Seatbelt](#macos-seatbelt)
-for what differs); `acebench`'s and `nestful`'s containers of their own still need bubblewrap, so
-there the BinOp evaluator hard-errors and the Win Rate alone is `infra_required`. Isolation is
+for what differs), and `acebench`'s BinOp evaluator runs under a stricter profile of its own;
+`nestful`'s container still needs bubblewrap, so there the Win Rate alone is `infra_required`. Isolation is
 mandatory by default: there is no "degrade and run unsandboxed" policy. `GBENCH_SANDBOX` selects the
 policy:
 
@@ -181,6 +181,12 @@ differ from the jail:
 - what a program leaves running is killed with its process group; a process that moved itself to
   another session outlives the run, still sandboxed
 
+`acebench`'s BinOp evaluator has a profile of its own that denies everything and then allows what
+the interpreter needs to start: reading `/usr`, the time zones, the system libraries and the
+interpreter's own directories, and the names (not the contents) at the root of the disk. macOS
+gives a process no memory limit, so a small process of gBench's checks the evaluator and ends it
+past its limits. See [acebench.md](acebench.md).
+
 Verify that Seatbelt can be applied where gBench runs. This must print `1`:
 ```bash
 sandbox-exec -p '(version 1) (allow default) (deny network*)' /usr/bin/python3 -c "print(1)"
@@ -188,6 +194,25 @@ sandbox-exec -p '(version 1) (allow default) (deny network*)' /usr/bin/python3 -
 `sandbox_apply: Operation not permitted` means the shell itself runs inside a sandbox (a sandboxed
 terminal, IDE or coding agent): Seatbelt cannot be nested, so the suites hard-error
 (infra_required) there. Run gBench from an unsandboxed shell.
+
+### macOS: relays and Docker
+
+On macOS Docker runs in a virtual machine (Docker Desktop, Colima, Podman), so a Docker network's
+gateway (usually `172.17.0.1`) is an address of that machine and nothing on the Mac can listen on
+it. Where a suite's guide says that gBench's relays listen on the bridge gateway, on macOS they
+listen on `127.0.0.1` and the containers get `host.docker.internal`, which these runtimes forward to
+the Mac's loopback. There is nothing to set.
+
+Colima shares only your home directory with its machine, and gBench mounts temporary directories
+into the containers. Point `TMPDIR` at a directory under your home before a run (for example
+`mkdir -p ~/.cache/gbench-tmp && export TMPDIR=~/.cache/gbench-tmp`), or the containers see them
+empty.
+
+A container on `--network host` gets the same name: there the host network, and so `127.0.0.1`, is the
+virtual machine's. The Docker socket that a harness container mounts is the machine's
+`/var/run/docker.sock` too, so gBench does not look for that file on the Mac, and reads its group
+from a short-lived container of the harness image. The Docker CLI must still reach the daemon
+(`docker info`).
 
 ## Cloud VMs: the metadata server
 

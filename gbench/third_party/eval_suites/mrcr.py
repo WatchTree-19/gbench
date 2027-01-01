@@ -292,16 +292,17 @@ def _get_server_max_model_len(base_url: str, model_name: Optional[str] = None) -
     import json
     import urllib.request
     from ...core.config import match_served_model
+    from ...utils.endpoint import model_entries
 
     url = f"{base_url.rstrip('/')}/models"
     try:
         req = urllib.request.Request(url, headers=base.endpoint_auth_headers())
         with urllib.request.urlopen(req, timeout=5) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+            entries = model_entries(json.loads(resp.read().decode("utf-8")))
     except Exception as e:
         logger.debug(f"Could not query max_model_len from {base_url}: {e}")
         return None
-    models = [m for m in (data.get("data") or []) if isinstance(m, dict) and m.get("id")]
+    models = [m for m in entries if m.get("id")]
     served_id, how = match_served_model([str(m["id"]) for m in models],
                                         [model_name] if model_name else [])
     if served_id is None:

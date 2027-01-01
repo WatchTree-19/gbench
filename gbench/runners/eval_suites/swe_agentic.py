@@ -104,7 +104,8 @@ from .limit_plan import eval_limit_plan
 from .sampling import parse_shard, shard_select, stratified_sample
 from .sandbox import credential_free_env
 from .swebench_common import (
-    AGENT_INFRA, EndpointRelay, _reply_outcome, harness_errors_text, infra_required,
+    AGENT_INFRA, EndpointRelay, _reply_outcome, container_host, docker_socket_exists,
+    docker_socket_group, harness_errors_text, infra_required,
     empty_reply_class_reasons, mark_harness_error, record_harness_errors,
     relay_empty_reply_classes, relay_failure_reasons, scored_headline, withhold_on_error,
 )
@@ -500,7 +501,7 @@ def check_agent_v2_prerequisites(version: str) -> Tuple[bool, str]:
             return False, "Docker daemon is not reachable."
     except Exception as e:
         return False, f"Cannot connect to the Docker daemon: {e}"
-    if not os.path.exists(_DOCKER_SOCKET):
+    if not docker_socket_exists(_DOCKER_SOCKET):
         return False, (f"{_DOCKER_SOCKET} does not exist; the 2.x runner mounts it so the agent "
                        "can start each instance image on the host daemon.")
     try:
@@ -529,7 +530,8 @@ def check_agent_v2_prerequisites(version: str) -> Tuple[bool, str]:
 
 def bridge_gateway() -> Tuple[Optional[str], str]:
     """(the IPv4 gateway of docker's default bridge network, "") or (None, why): the address a
-    2.x rollout container on AGENT_V2_NETWORK reaches this host at, where the relay listens."""
+    2.x rollout container on AGENT_V2_NETWORK reaches this host at, where the relay listens
+    (swebench_common.container_host: host.docker.internal on macOS)."""
     cmd = ["docker", "network", "inspect", AGENT_V2_NETWORK, "--format",
            "{{range .IPAM.Config}}{{.Gateway}} {{end}}"]
     try:
@@ -542,7 +544,7 @@ def bridge_gateway() -> Tuple[Optional[str], str]:
     for token in (r.stdout or "").split():
         try:
             if ipaddress.ip_address(token).version == 4:
-                return token, ""
+                return container_host(token), ""
         except ValueError:
             continue
     return None, f"docker's {AGENT_V2_NETWORK!r} network has no IPv4 gateway"
@@ -1166,10 +1168,7 @@ def _v2_container_cmd(image: str, version: str, out_dir: str, spec_path: str,
            "-e", f"OPENAI_API_KEY={AGENT_V2_KEY_PLACEHOLDER}"]
     if hasattr(os, "getuid"):
         cmd += ["--user", f"{os.getuid()}:{os.getgid()}"]
-        try:
-            cmd += ["--group-add", str(os.stat(_DOCKER_SOCKET).st_gid)]
-        except OSError:
-            pass
+        cmd += docker_socket_group(image, _DOCKER_SOCKET)
     return cmd + [image, agent_v2_python(version), _AGENT_V2_DRIVER, "--spec", spec_path]
 
 

@@ -25,11 +25,24 @@ error) is INCONCLUSIVE: the multimodal pillars run and record the failure as a h
 """
 
 import json
+import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from gbench.utils.endpoint import probe_multimodal, probe_multimodal_support
+import pytest
+
+from gbench import cli, smoke
+from gbench.runners.eval_suites import mrcr
+from gbench.utils.endpoint import (
+    EndpointError,
+    list_served_models,
+    probe_multimodal,
+    probe_multimodal_support,
+    resolve_served_model,
+    verify_endpoint_functional,
+)
 
 
 def _serve(handler):
@@ -117,3 +130,82 @@ def test_unreachable_is_inconclusive_not_unsupported():
     probe = probe_multimodal("http://127.0.0.1:1/v1", "dead", timeout=2)
     assert probe.verdict == "inconclusive"
     assert probe_multimodal_support("http://127.0.0.1:1/v1", "dead", timeout=2) is True
+
+
+def _make_models_handler(listing):
+    payload = json.dumps(listing).encode()
+
+    class _H(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            found = self.path == "/v1/models"
+            self.send_response(200 if found else 404)
+            self.send_header("Content-Length", str(len(payload) if found else 0))
+            self.end_headers()
+            if found:
+                self.wfile.write(payload)
+
+        def log_message(self, *a):  # silence the test server
+            pass
+
+    return _H
+
+
+def _bridge_probe_count(url):
+    """What check_endpoint_bridge runs inside the container: it prints the number of models."""
+    probe = subprocess.run([sys.executable, "-c", smoke._BRIDGE_PROBE, f"{url}/models"],
+                           capture_output=True, text=True, timeout=60)
+    assert probe.returncode == 0, probe.stderr
+    return int(probe.stdout)
+
+
+_ENTRIES = [{"id": "org/other"}, {"id": "org/m", "max_model_len": 4096}]
+
+
+@pytest.mark.parametrize("listing", [{"object": "list", "data": _ENTRIES}, _ENTRIES],
+                         ids=["openai_object", "bare_array"])
+def test_model_listing_is_read_as_an_object_or_a_bare_array(listing):
+    """Some OpenAI-compatible providers answer GET /v1/models with the array itself instead of
+    {"data": [...]}. Every reader of the listing accepts both."""
+    srv, port = _serve(_make_models_handler(listing))
+    url = f"http://127.0.0.1:{port}/v1"
+    try:
+        served = resolve_served_model(url, ["org/m"])
+        assert (served.id, served.max_model_len) == ("org/m", 4096)
+        ok, _msg, max_len = verify_endpoint_functional(url, model_id="org/m")
+        assert (ok, max_len) == (True, 4096)
+        assert cli._served_model_ids(url) == ["org/other", "org/m"]
+        check = smoke.check_endpoint_host(url)
+        assert check.ok and "org/m" in check.reason
+        assert mrcr._get_server_max_model_len(url, "org/m") == 4096
+        assert _bridge_probe_count(url) == 2
+    finally:
+        srv.shutdown()
+
+
+@pytest.mark.parametrize("listing", [[], [{}], {"data": [{"object": "model"}]}])
+def test_host_check_fails_when_no_listed_model_has_an_id(listing):
+    srv, port = _serve(_make_models_handler(listing))
+    try:
+        check = smoke.check_endpoint_host(f"http://127.0.0.1:{port}/v1")
+        assert not check.ok and "listed no model" in check.reason
+    finally:
+        srv.shutdown()
+
+
+@pytest.mark.parametrize("listing", ["ok", 3, None, {"data": "org/m"}])
+def test_unusable_model_listing_is_an_endpoint_error(listing):
+    """A listing of any other shape falls under the documented listing-failure path: an
+    EndpointError, and the configured id for a remote endpoint."""
+    srv, port = _serve(_make_models_handler(listing))
+    url = f"http://127.0.0.1:{port}/v1"
+    try:
+        with pytest.raises(EndpointError, match="could not list the served models"):
+            list_served_models(url)
+        served = resolve_served_model(url, ["org/m"])
+        assert served.id == "org/m" and "listing failed" in served.source
+        with pytest.raises(cli.ModelSelectionError, match="could not list the served models"):
+            cli._served_model_ids(url)
+        assert mrcr._get_server_max_model_len(url, "org/m") is None
+        assert _bridge_probe_count(url) == 0
+    finally:
+        srv.shutdown()

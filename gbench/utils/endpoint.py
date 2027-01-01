@@ -58,6 +58,19 @@ def _root_url(base_url: str) -> str:
     return url[:-3] if url.endswith("/v1") else url
 
 
+def model_entries(listing: Any) -> List[Dict[str, Any]]:
+    """The model entries of a decoded GET /v1/models reply. OpenAI and vLLM answer
+    ``{"object": "list", "data": [...]}``; some OpenAI-compatible providers (Together AI) answer
+    the bare array. Raises ValueError for any other shape."""
+    entries = listing.get("data") if isinstance(listing, dict) else listing
+    if entries is None and isinstance(listing, dict):
+        return []
+    if not isinstance(entries, list):
+        raise ValueError(f"unexpected model listing: expected a list of models, "
+                         f"got {type(entries).__name__}")
+    return [m for m in entries if isinstance(m, dict)]
+
+
 def verify_endpoint_functional(base_url: str, timeout: int = 10,
                                model_id: Optional[str] = None) -> Tuple[bool, str, Optional[int]]:
     """Check if an OpenAI/vLLM endpoint is functional and answering requests.
@@ -80,8 +93,7 @@ def verify_endpoint_functional(base_url: str, timeout: int = 10,
         req = urllib.request.Request(models_url, headers=_auth_headers())
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             if resp.status == 200:
-                data = json.loads(resp.read().decode("utf-8"))
-                models = [m for m in (data.get("data") or []) if isinstance(m, dict)]
+                models = model_entries(json.loads(resp.read().decode("utf-8")))
                 entry = next((m for m in models if model_id and m.get("id") == model_id), None)
                 entry = entry or (models[0] if models else None)
                 max_len = None
@@ -122,12 +134,12 @@ def list_served_models(base_url: str, timeout: float = 5.0,
     try:
         req = urllib.request.Request(url, headers=_auth_headers() if headers is None else headers)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+            entries = model_entries(json.loads(resp.read().decode("utf-8")))
     except urllib.error.HTTPError as e:
         raise EndpointError(f"could not list the served models at {url} (HTTP {e.code})") from e
     except Exception as e:                                                 # noqa: BLE001
         raise EndpointError(f"could not list the served models at {url} ({e})") from e
-    return [m for m in (data.get("data") or []) if isinstance(m, dict) and m.get("id")]
+    return [m for m in entries if m.get("id")]
 
 
 class ServedModel(NamedTuple):

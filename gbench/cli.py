@@ -2167,15 +2167,15 @@ def _served_model_ids(base_url: str, timeout: float = 5.0) -> List[str]:
     import json
     import urllib.request
     from .runners.eval_suites.base import endpoint_auth_headers
+    from .utils.endpoint import model_entries
     url = f"{normalize_endpoint(base_url)}/models"
     try:
         req = urllib.request.Request(url, headers=endpoint_auth_headers())
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+            entries = model_entries(json.loads(resp.read().decode("utf-8")))
     except Exception as e:                                                  # noqa: BLE001
         raise ModelSelectionError(f"could not list the served models at {url} ({e})") from e
-    return [str(m.get("id")) for m in (data.get("data") or []) if isinstance(m, dict)
-            and m.get("id")]
+    return [str(m.get("id")) for m in entries if m.get("id")]
 
 
 def _enrich_from_tokenizer(model, tokenizer: Optional[str]) -> None:
