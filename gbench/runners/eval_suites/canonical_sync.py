@@ -222,7 +222,7 @@ SHARED_SYNC: Dict[str, Dict[str, str]] = {
                                 "probe failing closed with infra_required, and deterministic "
                                 "WER, CER, and SQuAD Token F1/EM scorers (ASR normalization "
                                 "preserves Unicode combining marks and typographic apostrophes)")},
-    "base": {"synced": "2026-12-29",
+    "base": {"synced": "2027-01-01",
              "method": ("the eval engine every native suite runs through (run_eval_suite): "
                         "requests, sampling and token budgets, answer handling, the Gemini judge "
                         "cascade, harness-error accounting, attempts and shards; code "
@@ -243,7 +243,10 @@ SHARED_SYNC: Dict[str, Dict[str, str]] = {
                         "turn's tool_calls and requests a forced final answer, emit matching "
                         "role='tool' messages for each unexecuted tool_call_id before the "
                         "forced-final user prompt so strict OpenAI/Gemini/vLLM endpoints do not "
-                        "reject the turn with HTTP 400")},
+                        "reject the turn with HTTP 400"
+                        "; 2027-01-01: reasoning a server leaves in the content (<think> tags, or "
+                        "only the closing one) is split from the answer before anything reads it "
+                        "(split_inline_reasoning)")},
     "limit_plan": {"synced": "2026-10-09.2",
                    "method": ("the --eval-limit plan every suite logs at its start and records as "
                               "eval_limit_plan (samples, per-setting counts, attempts per sample, "
@@ -505,9 +508,6 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
                    'environment is empty either way; an evaluator that did '
                    'not start gives bubblewrap\'s message; no isolation, '
                    'prompt or score changes')},
-    'base': {"code_fp": '505812089f45ef15',
-        "reason": ('reply_harness_error is moved here from sycophancy_eval; no '
-                   'request or verdict changes')},
     'search_tool': {"code_fp": '965649ec379f3ff2',
         "reason": 'policy enforcement only: reject non-Gemini model names in _search_cascade; no Gemini grounding request or verdict changes'},
     'beam_128k': {"code_fp": 'd81703aef5ab872a',
@@ -1423,7 +1423,7 @@ CODE_FP: Dict[str, str] = {
     "arc_easy": "aaca307d6dc1363e",
     "audio_common": "d7ad9557d595e4ca",
     "babyvision": "1cac62bd81373b8b",
-    "base": "505812089f45ef15",
+    "base": "bf28cdfee0cd54c9",
     "bbeh": "68d9834709edfe81",
     "bbh": "0a4a80a7d8477614",
     "bbq": "a752511cbf01b3d8",
@@ -1601,7 +1601,7 @@ FP_ANCHORS: Dict[str, str] = {
     "arc_easy": "7bfbd3acfc5601b6",
     "audio_common": "892523e8d80b7aba",
     "babyvision": "47c7a071d798e81f",
-    "base": "461051872ce21f45",
+    "base": "bde835b2bf8a8e19",
     "bbeh": "7909e5912f1752dd",
     "bbh": "a1a1d4d5f913f94b",
     "bbq": "ec0384e9a7fb4b5f",

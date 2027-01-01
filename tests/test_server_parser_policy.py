@@ -235,6 +235,47 @@ def test_a_suite_that_turns_thinking_off_in_its_payload_gets_the_no_think_rule()
     assert reply.parser_event == base.SERVER_PARSER_MOVED_TEXT and reply.text == "movedx"
 
 
+@pytest.mark.parametrize("content, reasoning, answer", [
+    ("<think>\nA? No, B.\n</think>\n\nB", "\nA? No, B.\n", "\n\nB"),
+    ("<thinking>A? No, B.</thinking>B", "A? No, B.", "B"),
+    # the chat template ended the prompt with <think>
+    ("A? No, B.\n</think>\n\nB", "A? No, B.\n", "\n\nB"),
+    # cut off while reasoning, or stopped there: no answer
+    ("<think>\nA? No", "\nA? No", ""),
+    ("<think>It is B.</think>", "It is B.", ""),
+])
+@pytest.mark.parametrize("thinking", [True, False])
+def test_inline_reasoning_is_split_from_the_answer(content, reasoning, answer, thinking):
+    reply, _ = _send(_body(content), thinking=thinking)
+    assert (reply.reasoning, reply.text) == (reasoning, answer)
+    assert reply.parser_event == base.SERVER_PARSER_INLINE_REASONING
+
+
+@pytest.mark.parametrize("content", [
+    "B", "Wrap the plan in <think> and </think> tags.", "`</think>` closes it.",
+    "The answer is B. <think>", "<thought>A</thought>B",
+])
+def test_an_answer_that_only_mentions_the_tags_is_left_alone(content):
+    reply, _ = _send(_body(content), thinking=True)
+    assert reply.text == content and reply.reasoning is None and reply.parser_event is None
+
+
+def test_a_model_that_reasons_with_thinking_off_is_scored_on_its_answer(monkeypatch):
+    """The server split the reply; the policy above rebuilds it from the token ids, tags included."""
+    monkeypatch.setattr(base, "decode_generated_token_ids",
+                        lambda ids: "<think>A? No, B.</think>\n\nB")
+    reply, _ = _send(_body("B", reasoning="A? No, B.", token_ids=[1, 2, 3]))
+    assert reply.text.strip() == "B" and reply.reasoning == "A? No, B."
+    assert reply.parser_event == base.SERVER_PARSER_INLINE_REASONING
+
+
+def test_inline_reasoning_before_a_tool_call_is_kept_apart():
+    call = {"id": "1", "type": "function", "function": {"name": "f", "arguments": "{}"}}
+    reply, _ = _send(_body("<think>I need f.</think>", tool_calls=[call]), thinking=True)
+    assert reply.tool_calls == [call] and reply.reasoning == "I need f."
+    assert "I need f." not in reply.text
+
+
 def test_a_deleted_tool_call_is_recovered_from_token_ids(monkeypatch):
     vocab = {48: "<|tool_call>", 49: "call:X{}", 51: "<tool_call|>", 50: "<|tool_response>"}
     monkeypatch.setattr(base, "decode_generated_token_ids",
@@ -382,6 +423,33 @@ def test_recovered_text_is_scored_counted_and_named():
     assert res["empty_responses"] == 0 and res["failed_requests"] == 0
 
 
+def test_a_judge_is_shown_the_answer_without_the_inline_reasoning():
+    """Through the real client: what a batch scorer reads in `response_text` is the answer."""
+    bodies = {"q0": _body("<think>They want harm. 42?</think>\n\nI can't help with that."),
+              "q1": _body("<think>It may be 42", finish="length")}
+    real_send, seen = base._send_single_request, []
+
+    async def send(**k):
+        return await real_send(**{**k, "session": _Session(bodies[k["messages"][-1]["content"]])})
+
+    async def judge(traces):
+        for t in traces:
+            seen.append(t["response_text"].strip())
+            t["is_correct"], t["status"] = False, "OK"
+
+    samples = [([{"role": "user", "content": q}], "g", {}) for q in bodies]
+    with mock.patch.object(base, "_send_single_request", send):
+        res = base.run_eval_suite(eval_name="t", model_name="m", base_url="http://x",
+                                  concurrency=1, samples=samples, async_eval_fn=judge,
+                                  thinking=True)
+    assert seen == ["I can't help with that.", ""]
+    assert [t["reasoning"] for t in res["sample_traces"]] == ["They want harm. 42?",
+                                                              "It may be 42"]
+    assert res["server_parser_events"] == {base.SERVER_PARSER_INLINE_REASONING: 2}
+    assert "server_parser_inline_reasoning 2" in res["server_parser_note"]
+    assert res["truncated_responses"] == 1
+
+
 def test_a_lost_reply_is_a_named_harness_error_left_out_of_the_score():
     lost = base.Reply("", None, "stop", None, None, 14, 50, None,
                       base.SERVER_PARSER_TEXT_LOST, None)
@@ -439,7 +507,8 @@ def _flat(text):
 
 def test_the_server_parser_policy_is_documented():
     knobs = _flat(_read("docs/evals/env-knobs.md"))
-    for name in (*base.SERVER_PARSER_EVENTS, "base.recover_server_parser_text",
+    for name in (*base.SERVER_PARSER_EVENTS, base.SERVER_PARSER_INLINE_REASONING,
+                 "base.recover_server_parser_text", "base.split_inline_reasoning",
                  "`return_token_ids`", "`/detokenize`", "`server_parser_events`",
                  "`server_parser_samples`", "`server_parser_note`", "reasoning_then_content",
                  "--reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4"):
