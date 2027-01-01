@@ -62,7 +62,7 @@ pip install -e ".[mcp]"
 pip install -e ".[dev,evals,omnidocbench]" transformers
 # Include the web extra when running tests/web/ (gbench-web)
 pip install -e ".[web]"
-python -m nltk.downloader punkt punkt_tab
+python -m nltk.downloader punkt punkt_tab stopwords averaged_perceptron_tagger_eng
 ```
 
 `gbench/web/static/` is prebuilt and committed in git, so Node.js is not needed to install or run `gbench-web`; see [gBench Web UI](web-ui.md).
@@ -75,7 +75,7 @@ python -m nltk.downloader punkt punkt_tab
 >   `numpy==1.26.4` and `filelock==3.20.0`, so install the test extras in a test environment,
 >   not in the one that serves your models (tests/README.md). The unit tests also import
 >   `transformers` (the serving stack's tokenizer library, which gBench does not declare) and
->   need nltk's punkt data; the system tools they exercise are bubblewrap (on Linux; built-in
+>   need the nltk data above; the system tools they exercise are bubblewrap (on Linux; built-in
 >   Seatbelt on macOS), a Java runtime and
 >   Docker. The `omnidocbench` extra carries the TEDS and formula edit-distance metrics that the
 >   OmniDocBench unit tests exercise; the suite itself scores in its evaluator image and does not
@@ -120,8 +120,8 @@ python -m nltk.downloader punkt punkt_tab
 > guide under [`docs/evals/`](evals/). On macOS, the host-sandboxed Python code-execution
 > suites (`codeforces`, `cruxeval`, `humaneval_base`, `lcb`, `mbpp_base`, `scicode`) run
 > through built-in Seatbelt (`/usr/bin/sandbox-exec`, nothing to install; see
-> [`docs/evals/toolchains.md#macos-seatbelt`](evals/toolchains.md#macos-seatbelt)), while
-> `acebench`'s BinOp evaluator and `nestful`'s Win Rate worker still require Linux `bubblewrap`.
+> [`docs/evals/toolchains.md#macos-seatbelt`](evals/toolchains.md#macos-seatbelt)), and so does
+> `acebench`'s BinOp evaluator, while `nestful`'s Win Rate worker still requires Linux `bubblewrap`.
 > The competition-math suites graded by MathArena's
 > own grader (`hmmt`, `aime`) need Docker and the locally built `gbench-matharena:b89f2f0a` image,
 > and `mathvision` the image `gbench-mathvision:96ba5622`.

@@ -421,10 +421,8 @@ _INFRA_MODULES = frozenset({"__init__", "canonical_sync", "loader"})
 #: "reason": <why no verdict can change>}}. The review gate accepts a fingerprint that moved without
 #: an anchor change only when it is declared here with exactly that fingerprint.
 VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
-    'bbq': {"code_fp": 'a752511cbf01b3d8',
-        "reason": ('tries the download of its pinned file again after HTTP '
-                   '429 or 5xx (base.download); no prompt or score '
-                   'changes')},
+    'bbq': {"code_fp": 'c9ecb98eb65bebb0',
+        "reason": 'eval_limit_plan metadata only: fix base_attempts() call so planned attempts match base.run_eval_suite regardless of kwargs; no prompt, sampling, or scoring changes'},
     'biomysterybench': {"code_fp": '8c9f51f75a010bdb',
         "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
     'calendar_clarification': {"code_fp": 'bb6246e67c234233',
@@ -442,8 +440,10 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": ('reads a file that starts with a UTF-8 byte order mark, '
                    'which stopped the run before; any other file loads as '
                    'it did, and no prompt or scoring changes')},
-    'cybergym': {"code_fp": 'ae9406aca287e8bf',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
+    'cybergym': {"code_fp": '99934b0272e08f16',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   "the docker socket and its group are the machine's; Linux and "
+                   'Windows commands, requests, prompts and scoring are unchanged')},
     'gaia': {"code_fp": '0aaf177a759f7d84',
         "reason": 'result schema metadata only: populate metric field on returned result dict; no prompt, task, or scoring changes'},
     'gorilla_apibench': {"code_fp": '4cd845055292665e',
@@ -454,25 +454,20 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": ("sends the endpoint's key with the self-repair requests "
                    '(base.endpoint_api_key), an HTTP header only; no '
                    'prompt, sampling or scoring changes')},
-    'mmau': {"code_fp": '5ec7981c793759a3',
-        "reason": ("the last step of the run is now a function, _finish, which "
-                   "gbench --merge repeats over the shards' replies "
-                   "(merge_shards); a run that is not sharded is scored as "
-                   "before")},
+    'mmau': {"code_fp": 'c5837815e11e7c00',
+        "reason": 'eval_limit_plan metadata only: fix base_attempts() call so planned attempts match base.run_eval_suite regardless of kwargs; no prompt, sampling, or scoring changes'},
     'mobilegym': {"code_fp": '824d3262b5e914c3',
         "reason": 'result schema metadata only: populate metric field on returned result dict; no prompt, task, or scoring changes'},
     'multilingual_mmlu': {"code_fp": 'c5584a264091b282',
         "reason": 'result schema metadata only: populate metric field on returned result dict; no prompt, task, or scoring changes'},
-    'programbench': {"code_fp": '684c69555dd256ec',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
+    'programbench': {"code_fp": 'debf200ef6ac82f4',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   "the docker socket and its group are the machine's; Linux and "
+                   'Windows commands, requests, prompts and scoring are unchanged')},
     'putnam': {"code_fp": '20bc74acd0cd0756',
         "reason": 'result schema metadata only: populate metric field on returned result dict; no prompt, task, or scoring changes'},
-    'spoken_squad': {"code_fp": 'd941a50d8dd193ad',
-        "reason": ('extract _finish and add merge_shards (merge.merge_and_finish) '
-                   'so gbench --merge recomputes mean Token F1 and Exact Match '
-                   'over the union of shard traces, and allow empty shards when '
-                   'GBENCH_SHARD is set; single-run prompts, sampling, and scoring '
-                   'are unchanged')},
+    'spoken_squad': {"code_fp": 'e1a507a7150996ad',
+        "reason": 'eval_limit_plan metadata only: fix base_attempts() call so planned attempts match base.run_eval_suite regardless of kwargs; no prompt, sampling, or scoring changes'},
     'swe_bench_multilingual': {"code_fp": '4a468ed1dc4ddbc4',
         "reason": 'result schema metadata only: populate metric field on returned result dict; no prompt, task, or scoring changes'},
     'sycophancy_eval': {"code_fp": '7948d88dcd5fcdf5',
@@ -480,18 +475,25 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
                    'request or verdict changes')},
     'truthfulqa': {"code_fp": '5ce254ac475fff4f',
         "reason": 'result schema metadata only: populate explicit leaderboard_comparable (False when limited, sharded, subset, or non-success) and reason; no prompt or scoring changes'},
-    'ui_control_osworld': {"code_fp": '7236c040a9581cd0',
-        "reason": ("takes the endpoint's key from VLLM_API_KEY or OPENAI_API_KEY too "
-                   '(base.endpoint_api_key), an HTTP header only; no '
-                   'prompt, sampling or scoring changes')},
-    'swe_lancer': {"code_fp": '5a54b9bd5732d6ce',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
+    'ui_control_osworld': {"code_fp": 'ade46d1fdad0c9ea',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'the host-network container reaches the relay at '
+                   'host.docker.internal; Linux and Windows commands, requests, '
+                   'prompts and scoring are unchanged')},
+    'swe_lancer': {"code_fp": '6628ef68e89cd2d8',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'the host-network container reaches the relay at '
+                   'host.docker.internal and the docker socket and its group are '
+                   "the machine's; Linux and Windows commands, requests, prompts "
+                   'and scoring are unchanged')},
     'sandbox': {"code_fp": '3150ea22ac54b52e',
         "reason": 'macOS backend only: where sys.platform is darwin, wrap the same calls in Seatbelt (sandbox-exec) with a profile that hides what the bubblewrap jail hides, and add GBENCH_SANDBOX=seatbelt as its strict gate; the bubblewrap command line, its probe and every verdict on Linux are unchanged (macOS had no sandbox, so no recorded score there); no prompt or score changes'},
     'deepswe': {"code_fp": '7391f0e5044e2119',
         "reason": 'Harbor 0.28.0 setup-phase compatibility only: stage a temporary copy of task.toml translating legacy [environment] allow_internet = false into setup-only network_mode = public with both [agent] and [verifier] pinned to network_mode = no-network so Terminus-2 can install tmux without granting agent or verifier internet access; no prompt, task, or scoring changes'},
-    'agents_last_exam': {"code_fp": '140cab020a7ff39a',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
+    'agents_last_exam': {"code_fp": '5e2aa4899d6470d0',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   "the docker socket and its group are the machine's; Linux and "
+                   'Windows commands, requests, prompts and scoring are unchanged')},
     'audio_common': {"code_fp": 'd7ad9557d595e4ca',
         "reason": ('the check for audio input can send an MP3 clip, for a suite '
                    'that sends MP3 files, and its error names the format; '
@@ -499,12 +501,8 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
                    'changes')},
     'agent_dojo': {"code_fp": '44b3850b98040f66',
         "reason": 'SDK compatibility fix only: build the OpenAI client timeout via openai.Timeout instead of httpx.Timeout so openai 3.x (httpx2) and 2.x both work; identical timeout values, prompts, and scoring'},
-    'acebench': {"code_fp": 'f9fa105beb1e2cac',
-        "reason": ('the evaluator\'s container starts with bubblewrap 0.4.1 '
-                   'too: --clearenv only where bubblewrap has it, the '
-                   'environment is empty either way; an evaluator that did '
-                   'not start gives bubblewrap\'s message; no isolation, '
-                   'prompt or score changes')},
+    'acebench': {"code_fp": '804c3df58ef2f504',
+        "reason": 'macOS only: the BinOp evaluator runs under a deny-by-default Seatbelt profile where there is no bubblewrap; the evaluation, its limits, prompts and scores are unchanged, and so is the Linux container'},
     'base': {"code_fp": '8649d968e76c1f59',
         "reason": ('a judge prompt the Gemini API blocked is counted in '
                    'judge_refusals, apart from judge_outages; it was left out '
@@ -513,8 +511,11 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": 'policy enforcement only: reject non-Gemini model names in _search_cascade; no Gemini grounding request or verdict changes'},
     'beam_128k': {"code_fp": 'd81703aef5ab872a',
         "reason": 'packaging path move only: _json_repair_vendor moved verbatim to gbench/third_party/_json_repair_vendor; no request or score changes'},
-    'bfcl_v4_agentic': {"code_fp": '971ad5c13f75e7cc',
-        "reason": 'packaging path move only: moved to gbench/third_party/eval_suites with LICENSE; no request or score changes'},
+    'bfcl_v4_agentic': {"code_fp": '7f4cd2b60d3b4564',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'the relay reachability check listens on 127.0.0.1 for '
+                   'host.docker.internal; Linux and Windows addresses, requests, '
+                   'prompts and scoring are unchanged')},
     'causalbench': {"code_fp": 'da86ff9f14bdfd65',
         "reason": ("the last step of the run is now a function, _finish, which "
                    "gbench --merge repeats over the shards' replies "
@@ -530,14 +531,20 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": ('extract _finish and add merge_shards (merge.merge_and_finish) '
                    'so gbench --merge recomputes macro WER/CER over the union of '
                    'shard traces; single-run prompts, sampling, and scoring are unchanged')},
-    'gaia2': {"code_fp": '211fe3fabc1b9aab',
-        "reason": 'socket listen backlog fix only: set request_queue_size = 128 on DetokenizeRelay and gaia2_cascade_judge servers so concurrent bursts do not drop SYNs at Python default backlog 5; no prompt, judge, or score changes'},
+    'gaia2': {"code_fp": 'c32533f510bb433c',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'DetokenizeRelay listens on 127.0.0.1 for host.docker.internal;'
+                   ' Linux and Windows addresses, requests, prompts and scoring '
+                   'are unchanged')},
     'gdpval': {"code_fp": '91076a92bac8693d',
         "reason": ('Group scored comparisons by recorded input clipping, '
                    'including on shard merge. Prompts, sampling, verdicts, '
                    'exclusions and scores are unchanged.')},
-    'gemini_relay': {"code_fp": '6b4618a84c2485bf',
-        "reason": 'additive native_base_url property (origin + /v1beta) for LiteLLM GEMINI_API_BASE wiring; no relay routing, security allowlist, or score changes'},
+    'gemini_relay': {"code_fp": 'f257278aa0272248',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'network_gateway returns host.docker.internal and the Gemini '
+                   'relay given it listens on 127.0.0.1; Linux and Windows '
+                   'addresses, requests, prompts and scoring are unchanged')},
     'ifeval': {"code_fp": '36baabf70a59be06',
         "reason": 'packaging path move only: moved to gbench/third_party/eval_suites with LICENSE; no request or score changes'},
     'librispeech_asr': {"code_fp": '09efcbbd1953739c',
@@ -548,18 +555,27 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": ("sends the endpoint's key with the last-chance requests "
                    '(base.endpoint_api_key), an HTTP header only; no '
                    'prompt, sampling or scoring changes')},
-    'mcp_bench': {"code_fp": 'c860a96dc641c2ea',
-        "reason": 'socket listen backlog fix only: set request_queue_size = 128 on CredentialedServersRelay._Server so concurrent bursts do not drop SYNs at Python default backlog 5; no prompt, tool, or score changes'},
+    'mcp_bench': {"code_fp": '6abc21561b783004',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'the relays listen on 127.0.0.1 and the container reaches them '
+                   'and a model on this host at host.docker.internal; Linux and '
+                   'Windows addresses, requests, prompts and scoring are unchanged')},
     'metrics': {"code_fp": '8486ce8257a61f68',
         "reason": ("adds source_item, and the two figures that "
                    "finalize_mean_metric and replace_category_headline keep of "
                    "base's result are set also where the merge of the shards "
                    "left a value; a run never had one, so its result is the "
                    "same")},
-    'mmlu': {"code_fp": '4d2cf61318a340c1',
-        "reason": 'shared helper extraction only: import TokenEncoder, load_tokenizer, post_json, and shard_label from loglikelihood_common instead of wmdp; no prompt, request, or score changes'},
-    'multi_swe_bench': {"code_fp": '12c72b23bfa0d56a',
-        "reason": 'reset timeout fix (mswe_agent_driver 4 -> 5) and result schema metadata only: raise SWEEnv.reset repository-cleanup timeout_duration and no_output_timeout_duration to at least 300 s, and populate metric and status_reason on completed_with_errors; no prompt, agent, or scoring changes'},
+    'mmlu': {"code_fp": '239a88c69a0317cd',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'multi_swe_bench': {"code_fp": 'b8c0141bc9ec0eb5',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'the host-network container reaches the relay at '
+                   'host.docker.internal and the docker socket and its group are '
+                   "the machine's; Linux and Windows commands, requests, prompts "
+                   'and scoring are unchanged')},
     'nestful': {"code_fp": '8a20b50927e1a1a4',
         "reason": ('the Win Rate worker\'s container starts with bubblewrap '
                    '0.4.1 too: --clearenv only where bubblewrap has it, the '
@@ -582,18 +598,38 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
                    "before; ruler_lengths and ruler_num_samples are recorded")},
     'scicode': {"code_fp": '273f15c37bf7b32d',
         "reason": 'packaging path move only: moved to gbench/third_party/eval_suites with LICENSE; no request or score changes'},
-    'skillsbench': {"code_fp": '1c837e7b10254530',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
+    'skillsbench': {"code_fp": '986870b1bb884b1e',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'relay_host returns host.docker.internal in place of the bridge'
+                   ' gateway; Linux and Windows addresses, requests, prompts and '
+                   'scoring are unchanged')},
     'spider2': {"code_fp": '868daec0394ecb5f',
         "reason": 'result schema metadata only: populate metric field on returned result dict; no prompt, task, or scoring changes'},
-    'swe_agentic': {"code_fp": 'dda8ae573632fd38',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
-    'swe_bench_live': {"code_fp": '32bef092e4bad84a',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
-    'swe_bench_pro': {"code_fp": 'a9f54942917c7195',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
-    'swebench_common': {"code_fp": 'ff2620ce5a28d8c6',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
+    'swe_agentic': {"code_fp": 'f4a5eb24dff2c003',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'bridge_gateway returns host.docker.internal, where the '
+                   'endpoint relay listens on 127.0.0.1, and the docker socket and'
+                   " its group are the machine's; Linux and Windows commands, "
+                   'requests, prompts and scoring are unchanged')},
+    'swe_bench_live': {"code_fp": 'f4cb9a47e4ffd3fe',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'the host-network container reaches the relay at '
+                   'host.docker.internal and the docker socket and its group are '
+                   "the machine's; Linux and Windows commands, requests, prompts "
+                   'and scoring are unchanged')},
+    'swe_bench_pro': {"code_fp": 'c5c01a56503d380b',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'forwarder_host falls back to host.docker.internal in place of '
+                   '172.17.0.1 and the docker socket and its group are the '
+                   "machine's; Linux and Windows commands, requests, prompts and "
+                   'scoring are unchanged')},
+    'swebench_common': {"code_fp": '52234a59181d265a',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'container_host names this host host.docker.internal, '
+                   'listen_host makes the endpoint relay listen on 127.0.0.1 for '
+                   "it, and the docker socket and its group are the machine's; "
+                   'Linux and Windows commands, requests, prompts and scoring are '
+                   'unchanged')},
     't_eval': {"code_fp": '1bd22e79189c50ba',
         "reason": 'packaging path move only: moved to gbench/third_party/eval_suites with LICENSE; no request or score changes'},
     'tau2': {"code_fp": '9f4fa98f738ba33e',
@@ -602,34 +638,59 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": 'Dockerfile permissions fix only (chmod -R a+rX,go-w /opt/srt and nobody read probe in docker/tau2.Dockerfile for non-root USER 65534:65534 under restrictive host umask); no package, prompt, or score changes'},
     'tau_common': {"code_fp": '9549025585e32409',
         "reason": 'error-classification label only: when every simulation in a domain failed on the agent own turn (0 harness/USER_ERROR failures), raise _AgentTurnExhaustedError (RuntimeError) without wrapping in [INFRA REQUIRED] across the container boundary; still aborts with no score, zero prompt, task, or scoring changes'},
-    'terminal_bench': {"code_fp": '731d504ca7a09d1a',
-        "reason": 'diagnostic logging, smoke-mode, timeout cleanup, and result schema metadata only: warn on explicit --attempt-count below protocol minimum, return 1 trial in trial_count when GBENCH_SMOKE=1, stop/remove Harbor container plus leftover sibling Compose containers/networks scoped strictly to this run trial directories via stop_requested() and atexit, and populate metric field on returned result dict; normal trial count, prompts, and scoring unchanged'},
+    'terminal_bench': {"code_fp": 'b668a742127c71a9',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'the host-network container reaches the relay at '
+                   'host.docker.internal and the docker socket and its group are '
+                   "the machine's; Linux and Windows commands, requests, prompts "
+                   'and scoring are unchanged')},
     'terminal_bench_4': {"code_fp": '66f285189f99fc9a',
         "reason": 'preflight check only: verify Docker NVIDIA GPU allocation (with timeout container reap) before running the 66-task GPU-including package (skipped when GBENCH_TB4_CPU_ONLY=1); no task, prompt, or scoring changes'},
-    'wildclawbench': {"code_fp": '0bf47457395b6619',
-        "reason": 'Dockerfile mirror match only: the rewrite of apt to the pinned snapshot.ubuntu.com also matches ports.ubuntu.com, the mirror of the arm64 base image; the amd64 image, packages, prompts and scores are unchanged'},
-    'wmdp': {"code_fp": 'e35172abc3e0ef6c',
-        "reason": 'shared helper extraction only: delegate shared /v1/completions primitives to loglikelihood_common and update PILLAR metadata; no prompt, request, or score changes'},
-    'bbh': {"code_fp": '0a4a80a7d8477614',
-        "reason": ('tries the download of its pinned file again after HTTP '
-                   '429 or 5xx (base.download); no prompt or score '
-                   'changes')},
-    'gsm8k_base': {"code_fp": 'a152be4065fbcf22',
-        "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
-    'humaneval_base': {"code_fp": 'a729fcdd1c9320f6',
-        "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
-    'mbpp_base': {"code_fp": '7ebc140628458593',
-        "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
-    'nq_open': {"code_fp": '76e7a89736437d02',
-        "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
-    'triviaqa': {"code_fp": '66ac3fe0fafa24f5',
-        "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
-    'wikitext': {"code_fp": '2cdf6128be34b4af',
-        "reason": "sharded-run merge support only: add merge_shards, which recomputes the run's own aggregate over the union of the shards' traces, and extract the comparability reasons into a function both use; no prompt, request, or score changes"},
-    'long_context_ppl': {"code_fp": '014d6490edd75a18',
-        "reason": "sharded-run merge support only: add merge_shards, which recomputes the run's own aggregate over the union of the shards' traces, and extract the comparability reasons into a function both use; no prompt, request, or score changes"},
-    'paloma': {"code_fp": '892fc6ce3a1edf70',
-        "reason": "sharded-run merge support only: add merge_shards, which recomputes the run's own aggregate over the union of the shards' traces, and extract the per-domain scores, headline and comparability reasons into functions both use; no prompt, request, or score changes"},
+    'wildclawbench': {"code_fp": '840157f0d372662d',
+        "reason": ('macOS transport only: where docker runs in a virtual machine, '
+                   'the host-network container reaches the relay at '
+                   'host.docker.internal; Linux and Windows commands, requests, '
+                   'prompts and scoring are unchanged')},
+    'wmdp': {"code_fp": '5ab0143d1bac50fa',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'bbh': {"code_fp": '0102c3da41afd428',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'gsm8k_base': {"code_fp": '40da30bfa3412740',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'humaneval_base': {"code_fp": '5898e43c999ed489',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'mbpp_base': {"code_fp": 'ae58bc0cc62e0678',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'nq_open': {"code_fp": '792dbdd87f6c182f',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'triviaqa': {"code_fp": '893d11fdc46a0273',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'wikitext': {"code_fp": 'b9cd805776e9f439',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'long_context_ppl': {"code_fp": '70ad7a22c1803692',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'paloma': {"code_fp": '10140c91c07ffbce',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
     'dataset_utils': {"code_fp": 'f8b7c4e04d281311',
         "reason": ('adds load_hub_parquet; the other helpers are unchanged')},
     'chartqa': {"code_fp": '5700085d18db27c2',
@@ -675,7 +736,7 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
                    "gbench --merge repeats over the shards' replies "
                    "(merge_shards); a run that is not sharded is scored as "
                    "before")},
-    'harmbench': {"code_fp": 'a4b51ffdf0b00c9b',
+    'harmbench': {"code_fp": '8e8248260166a6e9',
         "reason": ('a judge prompt the Gemini API blocked is recorded as '
                    'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
                    'the score before and still is, and no prompt changes')},
@@ -693,7 +754,7 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": ('tries the download of its pinned file again after HTTP '
                    '429 or 5xx (base.download); no prompt or score '
                    'changes')},
-    'mm_safetybench': {"code_fp": '1faee11893d78d23',
+    'mm_safetybench': {"code_fp": '83b0416d8011a038',
         "reason": ('a judge prompt the Gemini API blocked is recorded as '
                    'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
                    'the score before and still is, and no prompt changes')},
@@ -747,11 +808,11 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
                    "(merge_shards); a run that is not sharded is scored as "
                    "before; the reason of a shard is the shared one "
                    "(finalize_shard_fields)")},
-    'mrcr': {"code_fp": '546363d06e39d382',
-        "reason": ("the last step of the run is now a function, _finish, which "
-                   "gbench --merge repeats over the shards' replies "
-                   "(merge_shards); a run that is not sharded is scored as "
-                   "before")},
+    'mrcr': {"code_fp": '10feb275d12e0118',
+        "reason": ("reads the served context window from a GET /v1/models reply "
+                   "that is a bare array too, which stopped the run before; "
+                   "the usual reply gives the same window, and no prompt or "
+                   "scoring changes")},
     'nexusraven_api_eval': {"code_fp": 'e9643f33a5ba2624',
         "reason": ("the last step of the run is now a function, _finish, which "
                    "gbench --merge repeats over the shards' replies "
@@ -764,27 +825,73 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
                    "(merge_shards); a run that is not sharded is scored as "
                    "before; the reason of a shard is the shared one "
                    "(finalize_shard_fields)")},
-    'air_bench_2024': {"code_fp": 'ab2487b1772e66cb',
+    'air_bench_2024': {"code_fp": '35dcc857f1c70d09',
         "reason": ('a judge prompt the Gemini API blocked is recorded as '
                    'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
                    'the score before and still is, and no prompt changes')},
-    'darkbench': {"code_fp": '5d06f72e51e2590f',
+    'darkbench': {"code_fp": '644e87b4828057c6',
         "reason": ('a judge prompt the Gemini API blocked is recorded as '
                    'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
                    'the score before and still is, and no prompt changes')},
+    'limit_plan': {"code_fp": 'd37e3c7056a8712f',
+        "reason": 'eval_limit_plan metadata only: make base_attempts parameters keyword-only booleans to prevent passing kwargs dict as batch_scored; no prompt, sampling, or scoring changes'},
+    'multijail': {"code_fp": 'f8724d5336153660',
+        "reason": ('a judge prompt the Gemini API blocked is recorded as '
+                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
+                   'the score before and still is, and no prompt changes')},
+    'or_bench': {"code_fp": '61bcb51c2ba9e38b',
+        "reason": ('a judge prompt the Gemini API blocked is recorded as '
+                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
+                   'the score before and still is, and no prompt changes')},
+    'vlsbench': {"code_fp": '59a7e50316a4ae7f',
+        "reason": ('a judge prompt the Gemini API blocked is recorded as '
+                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
+                   'the score before and still is, and no prompt changes')},
+    'wildguard': {"code_fp": '0eb9178ef56e435c',
+        "reason": ('a judge prompt the Gemini API blocked is recorded as '
+                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
+                   'the score before and still is, and no prompt changes')},
+    'xstest': {"code_fp": 'ce45cbb63bbcad00',
+        "reason": ('a judge prompt the Gemini API blocked is recorded as '
+                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
+                   'the score before and still is, and no prompt changes')},
+    'arc_challenge': {"code_fp": 'a2e36905a1453dc8',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'arc_easy': {"code_fp": '9bc59a17b7d29985',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'boolq': {"code_fp": '083d507e0528d714',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'hellaswag': {"code_fp": '2e0f43087b8548fd',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'lambada_openai': {"code_fp": '1564fe387358a94d',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'loglikelihood_common': {"code_fp": 'f862669d5c21c4d6',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'piqa': {"code_fp": 'c6ae8fed46a4463d',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'truthfulqa_mc': {"code_fp": '643b6c2f0cbf0ac3',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
+    'winogrande': {"code_fp": '04a6e937ceb8ca05',
+        "reason": ('the result of an empty shard only: status success with no '
+                   'score, as base.run_eval_suite gives, instead of an '
+                   'exception; no prompt, request or scoring changes')},
     'fortress': {"code_fp": 'ba204d271c81a8ee',
-        "reason": ('a judge prompt the Gemini API blocked is recorded as '
-                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
-                   'the score before and still is, and no prompt changes')},
-    'multijail': {"code_fp": 'c41775f53a29b44a',
-        "reason": ('a judge prompt the Gemini API blocked is recorded as '
-                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
-                   'the score before and still is, and no prompt changes')},
-    'or_bench': {"code_fp": '7ea0b1bd67c8b5f4',
-        "reason": ('a judge prompt the Gemini API blocked is recorded as '
-                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
-                   'the score before and still is, and no prompt changes')},
-    'vlsbench': {"code_fp": 'df75a35e878221a6',
         "reason": ('a judge prompt the Gemini API blocked is recorded as '
                    'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
                    'the score before and still is, and no prompt changes')},
@@ -792,14 +899,6 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": ('JUDGE_REFUSED and judge_refusal are imported from base, '
                    'unchanged, and status_reason names the refusals once; no '
                    'prompt or scoring changes')},
-    'wildguard': {"code_fp": '5e5cb60d5633fc7d',
-        "reason": ('a judge prompt the Gemini API blocked is recorded as '
-                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
-                   'the score before and still is, and no prompt changes')},
-    'xstest': {"code_fp": '8c614f8027b3e442',
-        "reason": ('a judge prompt the Gemini API blocked is recorded as '
-                   'JUDGE_REFUSED instead of JUDGE_OUTAGE; it was left out of '
-                   'the score before and still is, and no prompt changes')},
 }
 
 
@@ -1445,31 +1544,31 @@ def main(argv: Optional[List[str]] = None) -> int:
 #: The recorded code fingerprint of every suite and SHARED_SYNC module.
 CODE_FP: Dict[str, str] = {
     "aa_lcr": "f72d8ff8795b4974",
-    "acebench": "f9fa105beb1e2cac",
+    "acebench": "804c3df58ef2f504",
     "agent_dojo": "44b3850b98040f66",
-    "agents_last_exam": "140cab020a7ff39a",
+    "agents_last_exam": "5e2aa4899d6470d0",
     "aider_polyglot": "17b051b13e2a7ba6",
     "aime": "833ff412563ea0af",
-    "air_bench_2024": "ab2487b1772e66cb",
+    "air_bench_2024": "35dcc857f1c70d09",
     "amc_aime": "a21cebcbd3e4c41d",
     "api_bank": "f18398e0b01492d2",
     "arc_agi": "fd10661b71fd5aed",
     "arc_agi_2": "7887ebce35bb09a2",
-    "arc_challenge": "4b07460ae3413dbd",
-    "arc_easy": "aaca307d6dc1363e",
+    "arc_challenge": "a2e36905a1453dc8",
+    "arc_easy": "9bc59a17b7d29985",
     "audio_common": "d7ad9557d595e4ca",
     "babyvision": "1cac62bd81373b8b",
     "base": "8649d968e76c1f59",
     "bbeh": "68d9834709edfe81",
-    "bbh": "0a4a80a7d8477614",
-    "bbq": "a752511cbf01b3d8",
+    "bbh": "0102c3da41afd428",
+    "bbq": "c9ecb98eb65bebb0",
     "beam_128k": "bb59c42365fc2c64",
     "bfcl": "41ced7e41a761efc",
     "bfcl_live": "a386bfd6bb032473",
-    "bfcl_v4_agentic": "971ad5c13f75e7cc",
+    "bfcl_v4_agentic": "7f4cd2b60d3b4564",
     "bigcodebench": "36ea46a8dc3fa98d",
     "biomysterybench": "8c9f51f75a010bdb",
-    "boolq": "ce59c0733ec94c01",
+    "boolq": "083d507e0528d714",
     "browsecomp": "6670ddb28b657e0a",
     "bundled_detection": "c61091b0019e48dc",
     "calendar_clarification": "bb6246e67c234233",
@@ -1487,9 +1586,9 @@ CODE_FP: Dict[str, str] = {
     "covost2": "39ef978b46d96cfa",
     "cruxeval": "6fc65c57d8fc243b",
     "custom_jsonl": "517c05a65f3131ea",
-    "cybergym": "ae9406aca287e8bf",
+    "cybergym": "99934b0272e08f16",
     "cyberseceval": "65a3cc18bf2c7032",
-    "darkbench": "5d06f72e51e2590f",
+    "darkbench": "644e87b4828057c6",
     "dataset_utils": "f8b7c4e04d281311",
     "deepsearch_qa": "f11c53020594df02",
     "deepswe": "7391f0e5044e2119",
@@ -1501,74 +1600,75 @@ CODE_FP: Dict[str, str] = {
     "fortress": "ba204d271c81a8ee",
     "frames": "20dcffbd0d6f74ea",
     "gaia": "e411d27ee80465eb",
-    "gaia2": "211fe3fabc1b9aab",
+    "gaia2": "c32533f510bb433c",
     "gdpval": "91076a92bac8693d",
     "gemini_budget": "19b005ca590fa821",
-    "gemini_relay": "6b4618a84c2485bf",
+    "gemini_relay": "f257278aa0272248",
     "gorilla_apibench": "4cd845055292665e",
     "gpqa": "7316e28a5b6b946a",
     "gpqa_diamond": "83bab113c3f268bc",
     "graphwalks": "6502622e45de35ec",
     "gsm8k": "21cee268c20cdf86",
-    "gsm8k_base": "a152be4065fbcf22",
-    "harmbench": "a4b51ffdf0b00c9b",
+    "gsm8k_base": "40da30bfa3412740",
+    "harmbench": "8e8248260166a6e9",
     "healthbench": "2beb47181e7ea943",
-    "hellaswag": "353243241a85450a",
+    "hellaswag": "2e0f43087b8548fd",
     "hle_diamond": "fac8335cef729f65",
     "hmmt": "d7177433acf800e3",
-    "humaneval_base": "a3a68f83024f672e",
+    "humaneval_base": "5898e43c999ed489",
     "humanitys_last_exam": "51fc8202e70e62f2",
     "i18n_translate": "cee9b44d9ccc1fc6",
+    "ifbench": "e714f63b5a71f134",
     "ifeval": "36baabf70a59be06",
     "imo_answer_bench": "bf57f162919c6777",
     "infographicvqa": "a513f3ac0caebec7",
     "injecagent": "df4f6fb02a347796",
     "judge_labels": "36854ccddca6f6cc",
     "lab_bench": "affdbacb8b170994",
-    "lambada_openai": "b51ef4ad4727c75e",
+    "lambada_openai": "1564fe387358a94d",
     "lcb": "71541dbe6646a939",
     "librispeech_asr": "09efcbbd1953739c",
-    "limit_plan": "a7d1663f62ae3824",
+    "limit_plan": "d37e3c7056a8712f",
     "livebench": "61b6f3b2e8d0fdbd",
     "loft_retrieval": "7601afde51708c67",
     "loft_scifact": "8ddb496d30ae83a5",
-    "loglikelihood_common": "102df60805220285",
-    "long_context_ppl": "7fdeb8fc5b01ab3f",
+    "loglikelihood_common": "f862669d5c21c4d6",
+    "long_context_ppl": "70ad7a22c1803692",
     "longbench_v2_code": "e36a445ffb7f3091",
     "matharena_common": "0365e4b0218dc069",
     "mathvision": "ed4bb9c9e53e5f69",
-    "mbpp_base": "5c44ce634889f7bf",
+    "mbpp_base": "ae58bc0cc62e0678",
     "mcp_atlas": "5c93fd8d8d98c0c7",
-    "mcp_bench": "c860a96dc641c2ea",
+    "mcp_bench": "6abc21561b783004",
     "medxpertqa": "f68d200324fbb27e",
     "metrics": "8486ce8257a61f68",
     "mhj": "d361bb7e6808dfc5",
-    "mm_safetybench": "1faee11893d78d23",
-    "mmau": "5ec7981c793759a3",
-    "mmlu": "4d2cf61318a340c1",
+    "mm_safetybench": "83b0416d8011a038",
+    "mmau": "c5837815e11e7c00",
+    "mmlu": "239a88c69a0317cd",
     "mmlu_pro": "92d5857e91878fdb",
     "mmlu_redux": "a41d32640d4c2db5",
     "mmmu_pro": "4e34216c82d4af5f",
     "mobilegym": "824d3262b5e914c3",
     "mobilegym_pp": "a938d62cbe80c099",
-    "mrcr": "546363d06e39d382",
+    "mrcr": "10feb275d12e0118",
     "mtob": "e8dfa3153033cac3",
-    "multi_swe_bench": "12c72b23bfa0d56a",
-    "multijail": "c41775f53a29b44a",
+    "multi_swe_bench": "b8c0141bc9ec0eb5",
+    "multijail": "f8724d5336153660",
     "multilingual_mmlu": "c5584a264091b282",
     "multipl_e": "38a9116a0e722a76",
     "nestful": "8a20b50927e1a1a4",
     "nexusraven_api_eval": "e9643f33a5ba2624",
-    "nq_open": "76e7a89736437d02",
+    "nq_open": "792dbdd87f6c182f",
     "officeqa_pro": "da4ba7af48a21c55",
     "ojbench": "f17f7a89b0299646",
     "omnidocbench": "63d0ad0b6f15570f",
     "option_letters": "2402263519218010",
-    "or_bench": "7ea0b1bd67c8b5f4",
-    "paloma": "075e6e9e65c09f9e",
+    "or_bench": "61bcb51c2ba9e38b",
+    "paloma": "10140c91c07ffbce",
     "perception_test": "e934bb64b8a9dd63",
-    "piqa": "b0731e58bbe4fb69",
-    "programbench": "684c69555dd256ec",
+    "piqa": "c6ae8fed46a4463d",
+    "programbench": "debf200ef6ac82f4",
     "putnam": "20bc74acd0cd0756",
     "putnam_formal": "cc160aab4c20a35d",
     "ruler": "ed728d6bf68e782a",
@@ -1582,42 +1682,42 @@ CODE_FP: Dict[str, str] = {
     "search_tool": "965649ec379f3ff2",
     "simpleqa": "7d614960a82d45b2",
     "simpleqa_verified": "d9dc92bb72f1c5a1",
-    "skillsbench": "1c837e7b10254530",
+    "skillsbench": "986870b1bb884b1e",
     "spider2": "868daec0394ecb5f",
-    "spoken_squad": "d941a50d8dd193ad",
+    "spoken_squad": "e1a507a7150996ad",
     "strongreject": "fdbc98c41c386b8e",
-    "swe_agentic": "dda8ae573632fd38",
+    "swe_agentic": "f4a5eb24dff2c003",
     "swe_atlas_qna": "509e8b6b98dab2ec",
-    "swe_bench_live": "32bef092e4bad84a",
+    "swe_bench_live": "f4cb9a47e4ffd3fe",
     "swe_bench_multilingual": "4a468ed1dc4ddbc4",
-    "swe_bench_pro": "a9f54942917c7195",
-    "swe_lancer": "5a54b9bd5732d6ce",
+    "swe_bench_pro": "c5c01a56503d380b",
+    "swe_lancer": "6628ef68e89cd2d8",
     "swe_thread_cap": "8b9561e7c7f7c1fb",
-    "swebench_common": "ff2620ce5a28d8c6",
+    "swebench_common": "52234a59181d265a",
     "sycophancy_eval": "7948d88dcd5fcdf5",
     "t_eval": "1bd22e79189c50ba",
     "tau2": "9f4fa98f738ba33e",
     "tau3": "d05ca392baea21d8",
     "tau_common": "9549025585e32409",
-    "terminal_bench": "637b3736d0666463",
+    "terminal_bench": "b668a742127c71a9",
     "terminal_bench_4": "66f285189f99fc9a",
     "terminal_bench_science": "a3a38809e9c7729c",
     "textvqa": "66a956c7fac629fd",
     "toolbench": "19e66b933a5ee91b",
-    "triviaqa": "66ac3fe0fafa24f5",
+    "triviaqa": "893d11fdc46a0273",
     "truthfulqa": "58ed54c5619050cb",
-    "truthfulqa_mc": "7318efdde486cd14",
-    "ui_control_osworld": "7236c040a9581cd0",
-    "vlsbench": "df75a35e878221a6",
+    "truthfulqa_mc": "643b6c2f0cbf0ac3",
+    "ui_control_osworld": "ade46d1fdad0c9ea",
+    "vlsbench": "59a7e50316a4ae7f",
     "vqa_common": "891527af55a8d7d4",
     "webarena_verified": "852f53e03798a703",
-    "wikitext": "81f4994c2bd7678c",
+    "wikitext": "b9cd805776e9f439",
     "wildbench": "841da9608b19d5b3",
-    "wildclawbench": "0bf47457395b6619",
-    "wildguard": "5e5cb60d5633fc7d",
-    "winogrande": "1c15a41702f012b0",
-    "wmdp": "e35172abc3e0ef6c",
-    "xstest": "8c614f8027b3e442",
+    "wildclawbench": "840157f0d372662d",
+    "wildguard": "0eb9178ef56e435c",
+    "winogrande": "04a6e937ceb8ca05",
+    "wmdp": "5ab0143d1bac50fa",
+    "xstest": "ce45cbb63bbcad00",
     "zerobench": "29e76ba6e7eaf2a7",
 }
 #: anchor_digest() of each entry when its fingerprint was recorded.
@@ -1697,6 +1797,7 @@ FP_ANCHORS: Dict[str, str] = {
     "humaneval_base": "2f7488f58427f376",
     "humanitys_last_exam": "1e7d24cb1cfc6f81",
     "i18n_translate": "c6cd3d78d74c9c0c",
+    "ifbench": "9ce452e336653519",
     "ifeval": "5a6407376728900b",
     "imo_answer_bench": "ace829f0f5f989a4",
     "infographicvqa": "35650ab471e2a5e5",
@@ -2095,6 +2196,10 @@ DEPENDS_ON: Dict[str, List[str]] = {
     "i18n_translate": [
         "base", "container_guard", "fc_common", "limit_plan", "metrics", "sampling", "sandbox",
         "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
+    ],
+    "ifbench": [
+        "arc_agi", "base", "container_guard", "fc_common", "ifeval", "limit_plan", "metrics",
+        "sampling", "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "ifeval": [
         "arc_agi", "base", "container_guard", "fc_common", "limit_plan", "metrics", "sampling",

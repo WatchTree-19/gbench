@@ -110,7 +110,7 @@ Per suite:
   mcp_bench), the MathArena image check
   (aime, hmmt), the checkout and image checks of aider_polyglot, livebench, omnidocbench,
   gorilla_apibench, api_bank, cyberseceval, nestful and ruler, the isolated `check_binop_evaluator`
-  bubblewrap check (acebench), the code-execution sandbox (bubblewrap on Linux,
+  bubblewrap check (Seatbelt on macOS; acebench), the code-execution sandbox (bubblewrap on Linux,
   Seatbelt on macOS; used by codeforces,
   cruxeval, humaneval_base, mbpp_base, scicode; lcb also its grader self-check), the
   SWE harness and agent image checks in the protocol the run will use (copilot_bench_swe,
@@ -122,7 +122,8 @@ Per suite:
   (`docker image inspect`, never pulled).
 - Python-package and tokenizer-data checks for in-process scorers: `t_eval`
   (`sentence-transformers`, `networkx`), `causalbench` (`nltk` and `punkt` data),
-  `ifeval` (`langdetect`, `nltk` and `punkt` data), `agent_dojo` (`agentdojo`),
+  `ifeval` (`langdetect`, `nltk` and `punkt` data), `ifbench` (`nltk` and its data, `emoji`,
+  `syllapy`), `agent_dojo` (`agentdojo`),
   `bundled_detection` (`pycocotools`), `harmbench` (`spacy`, `datasketch`),
   `i18n_translate` (`sacrebleu`, `portalocker`), `mtob` (`sacrebleu`), `covost2` (`sacrebleu`),
   and `librispeech_asr` (`regex`, `more-itertools`).
