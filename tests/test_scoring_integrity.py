@@ -699,6 +699,16 @@ def test_penalties_are_read_from_the_environment():
     assert got["repetition_penalty"] == 1.15 and got["frequency_penalty"] == 0.2
 
 
+def test_a_request_says_that_the_repetition_penalty_is_off():
+    """vLLM gives a request without the field the model's generation_config.json penalty."""
+    def sent(extra):
+        return base.chat_payload("m", [{"role": "user", "content": "q"}], extra, 64, 0.0,
+                                 False)["repetition_penalty"]
+    assert sent(None) == sent({"seed": 1}) == 1.0
+    # a suite's official penalty and the operator's are sent as set
+    assert sent({"repetition_penalty": 1.15}) == 1.15
+
+
 def test_a_bad_penalty_value_is_ignored_not_crashed_on(caplog):
     import os
     from unittest import mock

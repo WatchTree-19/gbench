@@ -150,6 +150,7 @@ def stub():
 def _clean_state(monkeypatch):
     monkeypatch.setattr(base, "_TOKEN_IDS_REFUSED", {})
     monkeypatch.setattr(base, "_THINKING_TOGGLE_REFUSED", {})
+    monkeypatch.setattr(base, "_REPETITION_PENALTY_REFUSED", {})
     for name in ("GBENCH_SHARD", "GBENCH_REUSE_ROOT", "GBENCH_SMOKE", "GBENCH_RESULTS_DIR"):
         monkeypatch.delenv(name, raising=False)
 
@@ -403,14 +404,16 @@ def test_a_second_engine_call_never_replays_the_first_calls_reply(tmp_path, stub
 def test_a_refused_field_is_still_recorded_when_every_reply_is_replayed(tmp_path, stub):
     async def crash(_traces):
         raise RuntimeError("judge died")
-    s = stub(refuse=("chat_template_kwargs", "return_token_ids"))
+    s = stub(refuse=("chat_template_kwargs", "return_token_ids", "repetition_penalty"))
     _run(tmp_path, s.url, _suite(async_eval_fn=crash))
     before = len(s.requests)
     base._TOKEN_IDS_REFUSED.clear()
-    base._THINKING_TOGGLE_REFUSED.clear()                 # a new process
+    base._THINKING_TOGGLE_REFUSED.clear()
+    base._REPETITION_PENALTY_REFUSED.clear()              # a new process
     result = _run(tmp_path, s.url, _suite())
     assert len(s.requests) == before
     assert result["thinking_toggle_refused"]["accepted"] is False
+    assert result["repetition_penalty_refused"]["accepted"] is False
     assert result["server_parser_token_ids"]["available"] is False
 
 

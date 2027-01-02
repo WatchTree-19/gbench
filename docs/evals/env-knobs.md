@@ -815,8 +815,12 @@ These change headline numbers and their comparability, so record them when you s
   `stream=true` and rebuilds the non-streamed reply; replies can differ in rare fields (see
   [relay.md](../relay.md)).
 - `GBENCH_REPETITION_PENALTY`, `GBENCH_FREQUENCY_PENALTY`, `GBENCH_PRESENCE_PENALTY`: decoding
-  penalties added to every request. Unset by default (no penalty). `repetition_penalty` and
-  `min_p` are allowed request fields from this release on, so `GBENCH_REPETITION_PENALTY` now
+  penalties added to every request. Unset by default (no penalty): requests then carry
+  `repetition_penalty` 1.0, because a server gives a request without one its own default, which
+  vLLM reads from the model's `generation_config.json` (1.05 or 1.1 for Qwen2.5, Qwen2.5-Coder,
+  Qwen2.5-VL and Qwen3-Coder). To measure a model with that penalty, set it here. An endpoint that
+  refuses the field gets requests without it, and the result records `repetition_penalty_refused`.
+  `repetition_penalty` and `min_p` are allowed request fields from this release on, so `GBENCH_REPETITION_PENALTY` now
   reaches the server; earlier results that recorded it under `decoding_penalties` did not apply it.
 - `GBENCH_IMAGE_SOFT_TOKENS` (default 1120): per image soft token budget used to estimate multimodal
   prompt length for context clamping. An explicitly set value has the highest precedence and beats

@@ -2648,6 +2648,14 @@ OVER_CONTEXT_ERROR = "over_context"
 #:
 #: Note it does NOT address unbounded enumeration ("Step 375: Let's try k=-283"), which is
 #: search rather than repetition and shows a 20-gram count of 2.
+#:
+#: Off is sent, not left out (NO_REPETITION_PENALTY, chat_payload): a server gives a request
+#: without a repetition_penalty its own default, and vLLM (0.8 and later) reads that from the
+#: model's generation_config.json (1.05 or 1.1 for Qwen2.5, Qwen2.5-Coder, Qwen2.5-VL and
+#: Qwen3-Coder). It applies to greedy decoding too.
+NO_REPETITION_PENALTY = 1.0
+
+
 def decoding_penalties() -> Dict[str, float]:
     out: Dict[str, float] = {}
     for key, env in (("repetition_penalty", "GBENCH_REPETITION_PENALTY"),
@@ -3837,6 +3845,26 @@ def prefill_fields(payload: Optional[Dict[str, Any]]) -> Dict[str, Any]:
 #: (server_parser_token_ids).
 _TOKEN_IDS_REFUSED: Dict[str, Any] = {}
 _THINKING_TOGGLE_REFUSED: Dict[str, Any] = {}
+#: The same for the neutral repetition_penalty of chat_payload. A penalty a suite or the operator
+#: set is never dropped: an endpoint that refuses it fails the request, as before.
+_REPETITION_PENALTY_REFUSED: Dict[str, Any] = {}
+
+
+def _refuse_repetition_penalty(error_text: str) -> None:
+    if not _REPETITION_PENALTY_REFUSED:
+        logger.warning("The endpoint refused the repetition_penalty field (%s); requests are sent "
+                       "without it, so a default the server takes from the model's "
+                       "generation_config.json applies.", redact_text(str(error_text))[:200])
+        _REPETITION_PENALTY_REFUSED.update(refused=True, error=redact_text(str(error_text))[:300])
+
+
+def repetition_penalty_refused_record() -> Dict[str, Any]:
+    """Whether the endpoint refused the repetition_penalty of 1.0 that keeps a penalty off."""
+    if _REPETITION_PENALTY_REFUSED:
+        return {"requested": NO_REPETITION_PENALTY, "accepted": False,
+                "reason": "the endpoint refused repetition_penalty: "
+                          + str(_REPETITION_PENALTY_REFUSED.get("error") or "")}
+    return {"requested": NO_REPETITION_PENALTY, "accepted": None}
 
 
 def _refuse_token_ids(error_text: str) -> None:
@@ -3890,6 +3918,7 @@ def chat_payload(model_name: str, messages: List[Dict[str, Any]],
     # harness sends none; see OfficialSampling.send_temperature).
     if temperature is not None:
         payload["temperature"] = temperature
+    payload["repetition_penalty"] = NO_REPETITION_PENALTY
     if extra_payload:
         for k, v in extra_payload.items():
             if k in ALLOWED_API_KEYS:
@@ -3966,6 +3995,8 @@ async def _replay_or_send(journal: Any, at: Tuple[int, int, int], request: Dict[
             _refuse_token_ids(refused["return_token_ids"])
         if "chat_template_kwargs" in refused:
             _refuse_thinking_toggle(refused["chat_template_kwargs"])
+        if "repetition_penalty" in refused:
+            _refuse_repetition_penalty(refused["repetition_penalty"])
         return Reply(**saved["reply"])
     if getattr(journal, "rescore_only", False):
         raise RuntimeError(
@@ -3978,7 +4009,8 @@ async def _replay_or_send(journal: Any, at: Tuple[int, int, int], request: Dict[
         journal.fingerprints["requested"].add(reply.system_fingerprint)
         refused = {field: str(state.get("error") or "") for field, state in
                    (("return_token_ids", _TOKEN_IDS_REFUSED),
-                    ("chat_template_kwargs", _THINKING_TOGGLE_REFUSED)) if state}
+                    ("chat_template_kwargs", _THINKING_TOGGLE_REFUSED),
+                    ("repetition_penalty", _REPETITION_PENALTY_REFUSED)) if state}
         await asyncio.to_thread(journal.append, at, digest, reply._asdict(), refused)
     return reply
 
@@ -4038,6 +4070,9 @@ async def _send_single_request(
     # so strict OpenAI-compatible endpoints continue working in both modes.
     if _THINKING_TOGGLE_REFUSED:
         payload.pop("chat_template_kwargs")
+    neutral_penalty = "repetition_penalty" not in (extra_payload or {})
+    if neutral_penalty and _REPETITION_PENALTY_REFUSED:
+        payload.pop("repetition_penalty")
     # The generated token ids, so text a server parser moved or deleted can be recovered (the
     # server-parser policy, recover_server_parser_text). Metadata only: vLLM returns them per
     # choice as `token_ids`; it changes nothing in the generation. An endpoint that refuses the
@@ -4153,6 +4188,13 @@ async def _send_single_request(
                             # leave it out of the run's later requests.
                             _refuse_thinking_toggle(err)
                             payload.pop("chat_template_kwargs", None)
+                            continue
+                        if (resp.status in (400, 422) and neutral_penalty
+                                and "repetition_penalty" in payload
+                                and "repetition_penalty" in err):
+                            # The same for the repetition_penalty that keeps a penalty off.
+                            _refuse_repetition_penalty(err)
+                            payload.pop("repetition_penalty", None)
                             continue
                         if resp.status == 400 and ("maximum context length" in err or "input tokens" in err):
                             # vLLM: "... contains [at least ]N input tokens" (N exact without
@@ -5698,6 +5740,8 @@ async def _run_suite_async(
            if _TOKEN_IDS_REFUSED else {}),
         **({"thinking_toggle_refused": thinking_toggle_refused_record()}
            if _THINKING_TOGGLE_REFUSED else {}),
+        **({"repetition_penalty_refused": repetition_penalty_refused_record()}
+           if _REPETITION_PENALTY_REFUSED else {}),
         # the server-parser policy's events (see recover_server_parser_text): counts, the samples,
         # and a note naming them
         **({"server_parser_events": {k: len(v) for k, v in sorted(parser_samples.items())},

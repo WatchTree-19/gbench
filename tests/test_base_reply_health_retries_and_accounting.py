@@ -387,6 +387,49 @@ def test_thinking_toggle_refused_falls_back_gracefully():
         base._TOKEN_IDS_REFUSED.clear()
 
 
+@pytest.mark.parametrize("extra, text, sent", [
+    # the field that only keeps a penalty off is dropped for the rest of the run
+    ({}, "ok", [1.0, None, None]),
+    # a penalty that was asked for is not: the run would not be the one the result describes
+    ({"repetition_penalty": 1.1}, None, [1.1, 1.1]),
+])
+def test_an_endpoint_that_refuses_repetition_penalty(monkeypatch, extra, text, sent):
+    import asyncio
+    monkeypatch.setattr(base, "_REPETITION_PENALTY_REFUSED", {})
+    seen = []
+
+    class _Resp:
+        def __init__(self, refused):
+            self.status, self.headers = (400 if refused else 200), {}
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def text(self):
+            return "Unrecognized request argument supplied: repetition_penalty"
+
+        async def json(self):
+            return {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+                    "usage": {"completion_tokens": 2}}
+
+    class _Session:
+        def post(self, url, json=None):
+            seen.append(json.get("repetition_penalty"))
+            return _Resp("repetition_penalty" in json)
+
+    for _ in range(2):
+        reply = asyncio.run(base._send_single_request(
+            session=_Session(), api_url="http://x/v1/chat/completions", model_name="m",
+            messages=[{"role": "user", "content": "q"}], extra_payload=extra,
+            semaphore=asyncio.Semaphore(1), pbar=None, max_output_tokens=64))
+        assert reply.text == text
+    assert seen == sent
+    assert bool(base._REPETITION_PENALTY_REFUSED) is (text == "ok")
+
+
 # --------------------------------------------------------------------------- #
 # the request path: transient HTTP errors
 # --------------------------------------------------------------------------- #
