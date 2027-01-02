@@ -255,6 +255,14 @@ def test_blank_lines_the_model_wrote_are_kept():
     assert reply.text == "moved\n\nB"
 
 
+def test_a_reply_that_loops_on_newlines_after_its_reasoning_is_still_looping():
+    run = "\n" * base.DEGENERATE_MIN_CHARS
+    reply, _ = _send(_body(run, reasoning="A? No, B.", finish="length"), thinking=True)
+    assert reply.text == run and base.classify_reply(reply) == "looping"
+    # one line fewer is a separator
+    assert base.drop_reasoning_separator(run[1:] + "B") == "B"
+
+
 def test_an_exact_mrcr_answer_after_reasoning_gets_full_marks():
     from gbench.runners.eval_suites.mrcr import _eval_mrcr, grade_mrcr
     gold = {"canary": "d2IIf9Jnm9", "answer": "d2IIf9Jnm9I come in pairs.\nWhat am I?"}

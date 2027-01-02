@@ -660,9 +660,10 @@ def drop_reasoning_separator(content: str) -> str:
     A reasoning model ends its reasoning with a template separator ("</think>\\n\\n", DeepSeek-R1,
     Qwen3). vLLM's parsers cut at the tag and leave the separator at the start of the content, where
     a scorer that reads how the answer starts takes it for the answer (mrcr gives 0). The indent of
-    the first line with text is kept. Pure (no I/O)."""
+    the first line with text is kept, and so is a run of DEGENERATE_MIN_CHARS or more: that is a
+    reply looping on newlines, which classify_reply reports. Pure (no I/O)."""
     blank = _LEADING_BLANK_LINES_RE.match(content)
-    return content[blank.end():] if blank else content
+    return content[blank.end():] if blank and blank.end() < DEGENERATE_MIN_CHARS else content
 
 
 #: The detail a SERVER_PARSER_TEXT_LOST harness error carries.
